@@ -1,0 +1,25 @@
+# 接入示例（diff 形态，注释文件；不改真仓库）
+# [事实] 两处落点均经 grep 核对：
+#   AD-Growth/ad_growth/trigger_hub.py:371 硬编码 platform_roas >= 4.0（方案 §4.2 唯一真旁路）
+#   AD-Growth/ad_growth/trigger_hub.py:7 已 import runtime_config
+#   AD-Growth/ad_growth/parameter_schema.py:39 ceo_roas_green_min，default 4.0
+#   AD-Agent/src/kb_bot/kb.py:145 把 CONFLICTS.md 全文作为 source="CONFLICTS.md" 的 chunk
+#   AD-Agent/src/kb_bot/kb.py:45 Chunk.source 是自由文本溯源标签
+#   AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/terms.json:7 terms.json 已有 conflict_ref 字段
+# [推断] registry_ref 只承载可解引用指针，不抄数值；引擎决策路径零跨仓运行时调用（守端点硬隔离）。
+--- a/AD-Growth/ad_growth/trigger_hub.py
++++ b/AD-Growth/ad_growth/trigger_hub.py
+@@ -368,7 +368,8 @@
+-    if platform_roas >= 4.0 and causal_blocked:
++    # 4.0 的唯一权威是 parameter_schema.py:39；registry_ref: CONFLICTS#C19
++    if platform_roas >= float(runtime_config.get_params()["ceo_roas_green_min"]) and causal_blocked:
+--- a/AD-Agent/src/kb_bot/kb.py
++++ b/AD-Agent/src/kb_bot/kb.py
+@@ -142,7 +142,8 @@
+-    return [Chunk(text=text[:8000], source="CONFLICTS.md", kind="conflicts")]
++    # source 从自由文本改为可解引用指针；C 编号存在性由 check_registry.py 的 lint 断言
++    return [Chunk(text=text[:8000], source="CONFLICTS#C19", kind="conflicts")]
+
+# TODO-confirm: 请 AD-Agent knowledge owner 确认 Chunk.source 改成 C 编号是否破坏现有 42 题 expect_sources 对照集
+# （tests/eval_questions.json 的 expect_sources 指向 cards/qa，指向 graph 的为 0；改前须跑一次对照）。
+# TODO-confirm: 请工程师确认 trigger_hub 该分支的语义是否确属 CEO 考核口径 4.0，还是外部诊断线 2.2–4.5x（C19 双口径）。

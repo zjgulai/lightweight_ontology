@@ -1,0 +1,316 @@
+{
+ "audits": [
+  {
+   "summary": "两仓核对完毕（只读，未改任何文件）。结论：AD-Agent 的 graph/schema 四件里只有 terms.json 被运行时读取，classes/relations 只在 CI 校验器里出现，rules.json 零代码消费者；AD-Growth 的真实权威是 parameter_schema.py（43 个带类型的数值参数）+ runtime_config.py（DuckDB 热覆盖层，26 个仓内消费者）。两仓之间今天唯一的实质数据依赖是 kb_bridge.py 把 runtime_config 的参数插值进卡片正文——不是图谱。跨仓\"引用\"全是自由文本 source 字段，5/5 条 CONFLICTS 编号引用指向错误条目；kb_bridge 生成的 ontology sidecar 用 `id` 而非 `@id`、无 `ad:` 前缀、零条边，且没有任何一仓代码读取它。CI 全绿（validate.py 实测 PASS 0 errors 0 warnings）同时 95/96 个 ad:Benchmark 节点违反 classes.json 声明的属性契约——因为 validate.py 从不读 properties。所以\"只靠 CI 证明运行时在用\"不成立，且比预期更弱：现有测试 test_graph_query.py:62 是照着缺陷写的断言，绿测无法证明功能在跑。切片本体可以建，但最小契约必须按 ad:Symptom 已有的 {metric, op, value} 机器可读形状设计，并按下面 20 条逐一补 join key、属性校验与生命周期过滤，否则只是把第三份阈值登记表加进已经互相矛盾的两份里。",
+   "findings": [
+    {
+     "claim": "graph/schema/rules.json 在两仓内零代码消费者。全仓 grep 命中只有 4 处，全部是 AD-Growth parameter_schema.py 的 source 自由文本（:403 :463 :478 :493）。连 graph/tools/validate.py 都不加载它（validate.py:23-24 只 load classes.json 与 relations.json）。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json",
+     "consequence": "17 条契约规则 + 9 条 pending_data 是纯文档。任何规则被业务裁决推翻、被 AD-Growth 实现改数值，都不会有任何工具报错。方案里若把 rules.json 当作『机器可读铁律层』，该层实际不存在。",
+     "recommended_edit": "在方案中把 rules.json 明确降级为『人读裁决台账』，与 CONFLICTS.md 合并（或让 CONFLICTS.md 成为唯一台账、rules.json 删除），避免第三处真相；若坚持保留，则必须新增一个真正的读者（见 CI 条），否则不要写进契约层。"
+    },
+    {
+     "claim": "classes.json:64-70 声明 ad:Benchmark 属性为 [metric_ref, checkpoint, tier, value, source_ref]，实测 96 个 ad:Benchmark 节点中只有 1 个带其中任一属性；真实键是 normal(58)/warn(57)/abn(57)/src_sys(57)。且 172/172 个 normal/warn/abn 值是 str 而非 number（例 '80~120%'、'<60%欠投/>130%超投'、'连续2天异常才算趋势'）。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/classes.json:64-70",
+     "consequence": "schema 声明的属性契约与数据 99% 脱节。数值以散文区间+单位内嵌存在，无法与 AD-Growth 的 {default:7.2, min:5.0, max:10.0, unit:'RMB/USD'} 做任何数值对账或比较。任何『阈值可校验/可回放』的方案设计建立在一个不存在的字段上。",
+     "recommended_edit": "二选一并只改一处：把 classes.json 的 properties 改成实例真实的形状并补类型（normal/warn/abn: number 或 {op,value}），或承认 Benchmark 是 prose 容器、把可执行阈值全部迁到新的切片类型。禁止保留声明与数据两套。"
+    },
+    {
+     "claim": "src/graph_query/__init__.py 的 _PRIMARY_RELATIONS(:22-28) 与 _RELATION_LABEL(:29-38) 用的是无前缀名（'has_threshold'、'conflicts_with'），而实例边 @type 全部带前缀（'ad:has_threshold'）。实测两者交集为空，neighbors() 返回的 relation 值全部落到 index 排序的第 99 优先级。",
+     "path": "AD-Agent/src/graph_query/__init__.py:22-38",
+     "consequence": "关系优先级排序(:238-239)与中文标签渲染(:244)是死代码。设计意图（README:21『噪声大的 sourced_from/belongs_to 降级』、conflicts_with 优先）完全不生效：485 条 sourced_from、143 条 belongs_to 与仅 8 条 conflicts_with 平等竞争 1400 字符预算，注入 LLM 的内容由分片插入顺序决定，口径冲突边大概率被挤出。",
+     "recommended_edit": "两行修：_PRIMARY_RELATIONS/_RELATION_LABEL 的键统一加 'ad:' 前缀（或查表时 e['@type'].split(':')[-1]）。修完必须重跑 test_graph_query 并断言中文标签出现。"
+    },
+    {
+     "claim": "唯一运行时消费者 graph_query 从不读取节点 props——grep 'props' 在 src/graph_query/__init__.py 命中 0 次；也不按 status/confidence/freshness 过滤（'status|freshness|confidence|deprecated' 仅命中 :26 :35 两处关系名，非过滤逻辑）。",
+     "path": "AD-Agent/src/graph_query/__init__.py:213-256",
+     "consequence": "96 个 Benchmark 的结构化数值全部无法到达 LLM，只有人手写进 label 的字符串会漏出去。实测 context_for('新计划 EQ 异常怎么排查') 同时注入三条互相矛盾的 EQ 基准（'≥6.0/购买≥8/<4.0'、'≥8/<4P0'、'≥6/4-6/<4'），且 C1 裁决注记写在 props.conflict 里、永远不会被渲染。lifecycle 字段（README:64 的核心设计）在消费端零作用。",
+     "recommended_edit": "方案必须新增：context_for 渲染 props 的数值字段，并按 status != active / confidence 过滤；裁决后节点须真改 status 而非新增 status_override 自定义键（ad:bench:s6:eq-g6 用的正是无人读的 status_override:'adjudicated-typo(C1)'）。"
+    },
+    {
+     "claim": "parameter_schema.py 中 5 条 CONFLICTS 编号引用全部指向错误条目：:19 usd_to_rmb_fx 引 C2/C18（C2=L4数据门槛、C18=营销预算占营收%，正确应指 C22 ROAS分母口径×币种）；:34 gtm_overhead_ratio 引 C18（应为 C20 CAC分子口径）；:79 ceo_cac_ceiling_rmb 引 C2（应为 C20）；:142 shopify_stoploss_roas=0.7 引 C1（C1=EQ阈值，应为 C15 ROAS止血线）；:523 g5_link_ctr_min_pct=0.8 引 C3（C3=样本量/学习期分档，应为 C4 CTR双口径，其 caliber 文本 :524 描述的正是 C4）。",
+     "path": "AD-Growth/ad_growth/parameter_schema.py:19",
+     "consequence": "5/5 错误率证明跨仓『引用』只是装饰性字符串，无任何解析或校验。更危险的是 ceo_cac_ceiling_rmb 的值 150.0 与 CONFLICTS.md:42 C20『内部基准 150 元』实际吻合——数值对、指针错，人肉审计也发现不了，反向引用时会把 C2 的 $50/$100 门槛当成 CAC 依据。",
+     "recommended_edit": "把 source 拆成两个可校验字段：conflict_ref: 'C22' 与 doc_ref: 'CONFLICTS.md'，并新增一个 CI 脚本断言每个 conflict_ref 在 AD-Agent CONFLICTS.md 的表格里存在且其主题关键词与 label 匹配。同时就地修正这 5 条。"
+    },
+    {
+     "claim": "kb_bridge.py:436-448 生成的 ontology_payload 三重违反 AD-Agent 自身约定：节点键用 'id' 而非 '@id'（README:62 与 validate.py:35 n['@id'] 要求 @id）；实例 id 为 comp:eufy / prod:... / sym:... 无 'ad:' 前缀（README:61 强制 ad: 前缀）；payload 完全无 edges 数组。",
+     "path": "AD-Growth/ad_growth/kb_bridge.py:436-448",
+     "consequence": "若这些节点被放进 instances/，validate.py:35 直接 KeyError 崩溃；即使不崩，graph_query/__init__.py:80 n.get('@id') 返回 None 会静默跳过全部 5 个节点。5 个孤立节点零关系，对图谱贡献为 0——『回流本体』这条链路在数据形状上从未成立过。",
+     "recommended_edit": "要么删掉这段 sidecar（deletion beats addition），要么改为输出 @id + ad: 前缀 + 至少一条 ad:sourced_from/ad:recommends 边（带 ref），并把它真正接进 AD-Agent 的晋升流程。当前磁盘上 3 个已产出文件全在 AD-Growth/data/ad_agent_staging/*.graph.json，无一被读取。"
+    },
+    {
+     "claim": "AD-Agent 侧文档宣称 kb_bridge 会产出 classes.json 本体节点并通过 ontology 门禁，但 src/kb_audit.py 里 '@type|classes.json|relations.json' 命中数为 0——kb_audit 只做 object_id 与 card: 溯源交叉检查（:82-90 :167-178），不存在任何本体校验。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/cards/architecture/ad-growth-v3-dual-brain-integration.md:39",
+     "consequence": "这是方案最容易被继承的假前提。同一条假声明还出现在 qa/architecture.md:228、raw/s102-ad-growth-v3-dual-brain/ad-growth-v3-implementation-source-20251211.md:12（『100% 通过 kb_audit.py 门禁』）以及 AD-Growth tests/test_step9_cross_repo_kb_bridge.py:20 的打印串『9-field + ontology gate OK』。9 字段 frontmatter 门禁是真的（kb_bridge.py:164-166），ontology 门禁是假的。",
+     "recommended_edit": "修订正式方案时删除所有『ontology gate / classes.json 本体节点』表述；若要真有门禁，须在 validate.py 增 @id/@type/前缀三项检查，并让 kb_audit 调用它——而不是新建第三个校验器。"
+    },
+    {
+     "claim": "rules.json:13/14/15 把 C1/C4/C5 标为 status:\"pending_business\"，但 CONFLICTS.md:60/63/64 记录三项已于 2026-11-27 业务确认『已裁决』。rules.json updated 字段停在 2026-11-26，CONFLICTS.md 已更新到 2026-12-11。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json:13-15",
+     "consequence": "口径台账内部自相矛盾，且因 rules.json 零消费者（见第 1 条）不会有任何 CI 信号。AD-Growth 的 l0_purchase_eq_halt_min=4.0（:418）引 'eq-primary'，其依据文件仍写着『待裁决』——运行时已按裁决值执行，权威文档却停在裁决前。",
+     "recommended_edit": "以 CONFLICTS.md 为唯一裁决源，rules.json 只保留 conflict_ref 指针不复述状态；若保留状态字段，加 CI 断言两边一致。同时把 rules.json 里 :418 引用的裸 slug 'eq-primary' 改成真实 id ad:rule:eq-primary（全仓 :418 是唯一一条不带文件名、也无法解析的引用）。"
+    },
+    {
+     "claim": "kb_bridge 的『硬 staging 护栏』宣称只写 AD-Agent/staging/（:7 :51 :62 强制首段为 'staging'），但本机 AD-Agent/staging/ 不存在；resolve_ad_agent_bridge 在未找到仓时回落写入 AD-Growth 自己的 data/ad_agent_staging（:135-141，config.py:55）。",
+     "path": "AD-Growth/ad_growth/kb_bridge.py:135-141",
+     "consequence": "人工评审边界今天是一个本地目录，不是 AD-Agent 的评审队列。3 个卡片+graph+manifest 三件套已落该目录（实测 data/ad_agent_staging/maternal-counter-eufy-cold-shield-heating-*.{md,graph.json}）。护栏代码本身是对的（_sanitize_staging_subdir:50-65 + 包含性断言:120-121，tests/test_step9...:76 验证过拒 cards/），失效在解析失败静默降级。",
+     "recommended_edit": "方案里把『评审边界』定义清楚：写本地 fallback 时结果状态必须显式为 not_dispatched，且调用方（daily_patrol.py:358 的 ad_agent_staging 汇总）须区分 staged_in_ad_agent 与 staged_locally，不能合并计数。"
+    },
+    {
+     "claim": "ontology 节点 kb_bridge.py:446 写入 \"path\": str(md_path)（本机绝对路径），同一 payload 经 :645 base64 提交到远端仓库；实测已产出文件里含 \"path\": \"AD-Growth/data/ad_agent_staging/...md\"。卡片 frontmatter 的 source 字段（:355）还把当前预设名一起带出去。",
+     "path": "AD-Growth/ad_growth/kb_bridge.py:446",
+     "consequence": "走 GitHub 分支时（:590-665）会把开发者本机目录结构、用户名和内部预设命名提交进 zjgulai/AD-Agent。这是纯粹的隐私/信息泄露，且该绝对路径对 AD-Agent 侧毫无意义。",
+     "recommended_edit": "改成仓内相对 posix 路径（Path.relative_to 或直接用 md_name）。一行修，零风险。"
+    },
+    {
+     "claim": "propose_card_via_github_pr 用 settings.ad_agent_github_token + ad_agent_github_repo（config.py:56-57，.env.prod.example:51-52 预置 owner/repo=zjgulai/AD-Agent）自动建分支、逐个 PUT 文件、开 PR；卡片正文由不可信外部输入驱动（竞品差评/爬取 CSV，competitor_affiliate_intel.py、poach_offer_inputs.py）。",
+     "path": "AD-Growth/ad_growth/kb_bridge.py:590-665",
+     "consequence": "不可信外部内容经 PAT 写进 AD-Agent KB，而该 KB 又经 graph/cards 回灌给 AD-Growth 的决策链路——构成注入洗白闭环。现有缓解是真的：status 必须 draft（:173-174）、compliance BLOCKED_VETO 拦截（:612-620）、manifest human_review_required:True。缺口是 human_review_required 只是自声明字段，AD-Agent 侧无强制。",
+     "recommended_edit": "方案须显式写明：AD-Agent 侧对来自 staging/ 的卡必须校验 manifest.human_review_required 且禁止自动 promote 到 cards/；并把 PR 权限收窄为仅可写 staging/**（GitHub CODEOWNERS + Action 权限或 fine-grained PAT path 限制）。本机 .env 只有 SESSION_SECRET、无 AD_AGENT_GITHUB_TOKEN，故该路径今天处于失效状态——但 prod 示例是打开的。"
+    },
+    {
+     "claim": "resolve_ad_agent_bridge 在 AD_AGENT_AUTO_DISCOVER=true（config.py:49 默认值）时按目录名猜测兄弟仓（:108-114），随后 _detect_ad_agent_python(:69-80) 选取该仓 .venv/bin/python 并用 subprocess.run(cwd=repo_path) 执行（:229-231）。实测 AD-Agent 无 .venv/venv，故回落 sys.executable。",
+     "path": "AD-Growth/ad_growth/kb_bridge.py:69-80",
+     "consequence": "docstring 宣称的『AD-Agent 自己的 venv 隔离』在本机不成立，实际用 AD-Growth 解释器执行外部仓脚本；同时任何落在 AD-Growth 同级、带 src/kb_audit.py 的目录都会被信任并作为 cwd 执行外部代码。",
+     "recommended_edit": "把 AD_AGENT_AUTO_DISCOVER 默认改为 false（与 .env.prod.example:43 一致），并在 connected 为 auto_discovered_sibling 时要求显式确认。这属于既有约定不一致（prod 已关、dev 默认开），改默认值即可，无需新代码。"
+    },
+    {
+     "claim": "ad:escalates_to 在 relations.json:204-217 完整定义（domain 含 Agent/Action、range 含 ad:Role/ad:HITLGate），rules.json:19 声明 ad:rule:hitl-gate，但 2540 条边中该关系实测 0 条使用；同时其 range 里的 ad:HITLGate 并未在 classes.json 注册（relations.json:373-376 自己写了『v0.1 补入 classes』，至今未补）。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/relations.json:204-217",
+     "consequence": "HITL/权限升级模型只存在于散文里，图谱里零实例。且若任何实例真的建出 ad:HITLGate 节点，validate.py:41 会立即报 unknown @type——这是一个当前被 0 边掩盖的潜伏失败。零使用关系共 3 条：ad:escalates_to、ad:deprecated_by、ad:cross_domain_ref（后者正是『接入语义底座』的宣称载体）。",
+     "recommended_edit": "切片方案要么真为 L2/L3 动作建 escalates_to 边并把 ad:HITLGate 补进 classes.json（一行），要么把这 3 条关系从 schema 删除并修订 README 的能力叙述。graph_export.py:35 的 _TYPE_COLORS 还引用了未注册的 ad:Concept——第三处同类漂移。"
+    },
+    {
+     "claim": "同一业务量在两仓各有一套权威登记且无 join key：AD-Growth parameter_schema.py 有 43 个 typed 参数（tiktok_target_roas=8.0 :162-172、tiktok_min_margin_pct=20.0、amazon_target_roas=4.0、min_inventory_safe_pct=90.0），AD-Agent 侧对应数值被塞在单个 ad:Benchmark 节点的自由文本里：ad:bench:momcozy-channel-kpi props.tiktok = \"ROAS>=8.0整改目标(当前6.2)/毛利率>=20%(当前16.7% P0)/日销>=80万\"（s30-bi-index.nodes.json）。",
+     "path": "AD-Growth/ad_growth/parameter_schema.py:162-172",
+     "consequence": "值今天吻合，但没有任何机制保证继续吻合——AD-Agent 侧改 props 字符串不会触发 AD-Growth 任何检查，反之亦然。这已经是两份真相，切片若新增第三份『本体』只会加重。另外 runtime_config.py:112+ 的 BUILTIN_SCENARIO_PRESETS（如 :134-146 大促档把 shopify_target_roas 改 3.3）构成第三层阈值真相，图谱完全不可见。",
+     "recommended_edit": "最小契约必须是 ID 对 ID：AD-Growth 每个 param 增 metric_ref（如 'ad:metric:roas'）+ checkpoint（如 'G5'），AD-Agent 侧把该值从 prose 拆成数字字段；然后加一个 CI 对账脚本比较两侧数值（不等则 fail，除非 AD-Agent 侧标 pending/已裁决并列）。"
+    },
+    {
+     "claim": "可运行切片的正确模板已经存在于实例层：ad:Symptom 的 props 是 {metric:'ad:metric:eq', op:'<', value:4, p0:true}，31 个节点中 29 个带该形状，是唯一机器可读的阈值三元组（ad:metric 值本身就是可解析 ID）。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/instances/meta-ads-diagnosis.nodes.json",
+     "consequence": "方案不必发明新形状。但注意 classes.json:86-91 声明的 Symptom 属性名是 predicate/metric_ref/operator，与实例真实的 metric/op/value 又不一致（4 个里只有 value 对得上）——照 schema 写字段会读不到数据。",
+     "recommended_edit": "切片契约直接采用实例名：{id, @type, metric_ref(→ad:metric:* id), op, value:number, unit, checkpoint, caliber, status, src/ref}，并把 classes.json:86-91 的 predicate/metric_ref/operator 改成 metric/op/value 以消除 schema 与数据的最后一次分叉。AD-Growth 侧已有 type/default/min/max/unit/caliber，只缺 metric_ref、op、checkpoint、status 四个字段。"
+    },
+    {
+     "claim": "terms.json 是唯一被运行时读取的 schema 文件（graph_query/__init__.py:92），但它的字段名也自相矛盾：文件头 note（terms.json:5）声明对齐 GLOSSARY-V0 的 term_id/... 字段，实际条目键为 id/zh/en/alt_labels/definition/disambiguation，term_id 与 label 均不存在。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/terms.json:5",
+     "consequence": "读取靠 :98 的三段兜底（term_id or @id or id）才没崩；但 :125 的 alias 列表首两项恒为 None，实体标签实际只剩 zh/en/alt_labels；:194 的 label 回落导致 term 命中直接显示裸 ID——实测 resolve('ROAS 止血线') 返回 ('ad:term:roas','ad:term:roas','term',10.5)，'频次过高' 只返回 ad:term:frequency。消歧文本能注入（:228-235 读 disambiguation），标签却是 ID。另 terms.json:4-5 自称『18 条 v0 评审样例，非全量』，全量 ~88 条 glossary 尚未转换。",
+     "recommended_edit": "把 terms.json 键名定为一套（建议保留 id 并删掉 :5 里的 term_id 表述），并在 graph_query 的 label 回落里补 n.get('zh') or n.get('en')。切片若要依赖术语，必须先完成 P3 全量转换，否则 18/88 的覆盖率写进方案的前置条件。"
+    },
+    {
+     "claim": "文档自述规模与实际不符：INDEX.md:197 写『1231 节点 / 2316 边』，实测 1393 唯一节点 / 2540 边；graph/README.md:52 的 stats 示例写『610 nodes / 1010 edges / 18 terms』；mcp_catalog_meta.py:122 的 MCP resource 自述写『34 项阈值』，实际 PARAMETER_SCHEMA 有 43 项；raw/s102-ad-growth-v3-strategy-source-20251211.md:3 写『rules.json 的 18 条契约铁律』，实际 17 条规则、其中 ad:IronRule 只有 6 条。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/INDEX.md:197",
+     "consequence": "修订正式方案若沿用这些数字会直接写错基线（README:28 的分片数 257/570 是准确的，说明漂移只发生在聚合数——人手维护计数必然过期）。mcp_catalog_meta 的『34』是对外协议自描述，属实质错误。",
+     "recommended_edit": "聚合数一律由脚本产出而非手抄：graph_query 已有 stats()（:258-268），mcp_catalog_meta 的 resource 文本改为 f-string 注入 len(PARAMETER_SCHEMA)。方案基线以实测值写：1393 节点 / 2540 边 / 28 类 / 27 关系 / 18 术语 / 17 规则 / 43 参数 / 6 SKU 画像 / 30 条冲突登记（C24-C30 共 7 条仍待裁决）。"
+    },
+    {
+     "claim": "rules.json 里 17 条规则使用的 4 个 type 值（ad:IronRule/ad:ThresholdRule/ad:PermissionRule/ad:OutputContract）全部未在 classes.json 注册（实测 4/4 缺失）。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json:7",
+     "consequence": "规则层不在类型本体之内。任何按 classes 做分面/权限路由的消费者都无法区分铁律与阈值规则；即便未来把 rules.json 接进校验，validate.py:40 的 @type 检查也覆盖不到（它只查节点，不查 rule 的 type）。",
+     "recommended_edit": "要么把这 4 个类补进 classes.json（并给 rules 建实例节点、用 ad:Rule 类型 + part_of 挂 Playbook），要么把 rules 的 type 改成已有 ad:Rule 加 subkind 字段。前者更符合『厚图谱』既有取向。"
+    },
+    {
+     "claim": "CI 无法证明跨仓契约在运行：AD-Agent ci.yml 只有 pytest + validate.py + kb_audit（:19-23）；AD-Growth ci.yml 只有 compileall + pytest（:31-34）；daily_patrol.yml 既不 checkout AD-Agent，其 secrets 也只含 PROXY/APIFY/FEISHU/DINGTALK（:98-104），没有任何 AD_AGENT_* 注入。唯一的跨仓测试 tests/test_step9_cross_repo_kb_bridge.py:16 在 tmp 下伪造一个假 AD-Agent 仓。",
+     "path": "AD-Agent/.github/workflows/ci.yml:21",
+     "consequence": "两个关键事实同时成立：(1) validate.py 目前 PASS 0 errors 0 warnings，而 95/96 Benchmark 违反属性契约——因为校验器不读 properties，绿测对 schema 真实性零信息量；(2) 桥接路径在 CI 中从未用真仓跑过，所以 kb_bridge 的 ontology/护栏/路径泄露在合入前不可能被发现。故『只靠 CI 证明运行时在用』答案是否定的，需再加两类信号。",
+     "recommended_edit": "证明运行时在用只能靠这三类，写进方案的验收：①validate.py 扩到 properties + @id 前缀 + 关系零使用检测（CI 即可捕获第 2/11/14 条全部问题）；②跨仓契约测试用真实 AD-Agent 仓（CI 双 checkout，AD_AGENT_REPO_PATH 显式注入、关掉 auto_discover）；③运行时侧改用可观测信号——bot 已在 :307 打 'graph loaded' 到 stderr、_augment_hits 产出 source=graph:ad-ops 合成 chunk，据此统计注入命中率与空上下文率，而非依赖 CI。"
+    },
+    {
+     "claim": "今天两仓之间唯一真实、在跑的数据依赖不是图谱，而是 kb_bridge.py:325 取 cfg_full['params'] 后把约 10 个参数插值进卡片正文（:360 evergreen_winner_min_days/shopify_target_roas/tiktok_min_margin_pct/min_inventory_safe_pct、:375 scaling_budget_ratio/tcpl_slot_window_days/safe_5d_scale_step_pct、:381 graduation_min_days/graduation_min_qual_conv、:383 tiktok_target_roas/tiktok_min_margin_pct）与节点 cooldown（:445）。",
+     "path": "AD-Growth/ad_growth/kb_bridge.py:325",
+     "consequence": "这是数值真在跨仓流动的通道，但载体是 Markdown 文本快照——卡片一旦入 KB，其内嵌的 4.0/20%/90% 就与 runtime_config 的实时值永久脱钩（切换预设或热改参数后卡片变陈旧，无任何 stale 标记）。方案若把这条链路当作『本体在用』的证据，等于用一份会腐烂的文本快照冒充契约。",
+     "recommended_edit": "把插值处改成同时写值与引用（例：『Shopify ROAS 基准 4.0x（runtime_config:shopify_target_roas, preset: daily_steady, as_of 2026-12-18）』），并在 manifest 记 param_keys 清单，供 AD-Agent 侧按 preset 变更判定卡片 stale。这是最小改动、且让既有通道第一次变得可校验。"
+    },
+    {
+     "claim": "classes.json 有 28 个类、实例层实测节点分布高度失衡：ad:KnowledgeAsset 233 / ad:Playbook 153 / ad:Rule 124 / pm:Problem 108 / ad:Benchmark 96 / ad:Metric 87 / ad:DiagnosisCheck 81，而切片真正需要的投放实体极少——ad:Campaign/ad:AdSet/ad:Creative 未进入节点数前 12 名（graph_export.py:35 已为它们配色）。",
+     "path": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/classes.json:26-48",
+     "consequence": "现有图谱的重心是『知识/打法/问题』而非『投放实体』。以『广告投放切片』为目标时，classes.json 的 AdEntity 层级（Campaign/AdSet/Creative，:26-48）基本是空壳，而 AD-Growth 的真实投放对象标识（Meta campaign/adset/ad id、sku_code M9/M5/S12_PRO/AIR_1/V2/JELLY_BRA，runtime_config.py:26-105）在图谱里没有任何对应节点。",
+     "recommended_edit": "切片应先只做一条闭环：sku_code + ad:Product/ad:Metric/ad:Symptom(op,value) + ad:Benchmark(数值化) + 到 AD-Growth param key 的双向 id 引用，其余 27 个类不动。默认投放实体不入图，直到有第二个真实消费者（除 bot 外）要求它——否则只是给空壳再加一层。"
+    }
+   ],
+   "boundaries": [
+    "全程只读：未创建、未修改、未删除任何文件。运行过的三处均为只读操作——validate.py（纯校验、只写 stdout）、GraphIndex 实例化与 stats/resolve/context_for（__init__.py 声明只读，无落盘）、计数脚本（仅 json.load）。",
+    "实例层数据是抽样验证而非全量盘点（按任务要求不重做数据清点）：节点/边总数、类型分布、关系使用计数、Benchmark/Symptom 属性形状为全量脚本统计；但 35 个分片的节点正文只读了 meta-ads-diagnosis / s30-bi-index 两个分片的样本，coverage_notes 与逐条溯源质量未审计。",
+    "未执行 AD-Growth 任何运行时：本机 python3.12 无 duckdb（import 失败），故 runtime_config 的 DuckDB 实时覆盖值、当前 active_preset_id、get_full_payload 实际返回均未验证，全部结论基于静态读码 + PARAMETER_SCHEMA 导入（这条导入成功）。生产环境 runtime_config 表里的真实值可能已偏离 43 个 default。",
+    "未查 git 历史与远端状态：无法确认 staging 桥是否真开过 PR、开过几个、是否被合并；两个仓的 remote/分支/提交节奏均未看。第 9-12 条只描述代码可达路径与本机 .env 事实，不等于『已发生泄露』。",
+    "未审计任务范围外的 ~85 个 ad_growth 模块：runtime_config 消费者清单来自 import grep（26 个文件命中），逐个消费者的调用语义（尤其 decision_engine.py:104/140/208、economics.py:55/70/71/155 的具体判定）只抽查了入口行，未做公式正确性评审。",
+    "安全面只核到代码边界，未做渗透或配置实测：MCP 角色令牌加密（mcp_auth.py:49-50 列名 token_ciphertext）、RBAC fail-closed（mcp_catalog_meta.py:138-139 双向兜底 -1/99）、传输层限流与体积上限（mcp_transport_security.py:13/39/49-57）经阅读确认为真实存在的防护；但密钥管理实现细节、web vault 落盘权限、生产 compose/nginx 的暴露面（deploy/compose.yml、nginx-ad.sagegogo.com.conf）未审计。",
+    "未验证『哪些服务当前真的在跑』：Dockerfile:27/39 与 deploy/ 只证明镜像构建与启动命令会消费 instances/→dist/graph.json→/api/graph，不代表线上实例处于运行态；kb_bot 不在 Dockerfile/deploy/CI 任何一处，其 Feishu 部署形态未确认——这直接影响第 4/19 条里『运行时在用』的强度。",
+    "CONFLICTS.md 的 30 条冲突我核对了被引用的 C1/C2/C3/C4/C5/C15/C18/C20/C22 的语义指向，未裁决其内容对错；『哪条口径应该赢』属业务判断，不在本次核对范围。",
+    "未读 lightweight_ontology 正式方案正文（docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md 等，97.8K），故本报告只给出两仓实测真相与需修订处，未逐条比对方案中的既有表述——第 16 条的计数漂移是最可能在方案里被继承的项，建议修订时优先核对。"
+   ]
+  },
+  {
+   "boundaries": [
+    "本轮严格只读：未修改 . 下任何文件，也未触碰 AD-Agent / AD-Growth 两仓。",
+    "未联网、未调用生产端点（`ad.sagegogo.com/mcp` 的 `kb_stats`、`aigc.sagegogo.com/mcp`）。故 §2 V7 / §12.2 A1 的「产线图谱 0/1393」仍是机制推断，我的改稿建议不给该数值上色。",
+    "外部文献类论断（Fivetran、unified.to、Apache Ossie、IAB、Morph-KGC、HICSS 47.9%、四平台归因窗口天数）本次未复核，仍是文档自带的 [待核实]；因此第 8 条建议把 `attribution_window` 的取值来源限定为两仓实存文本（`ADSET_RE` 的 `7d1d|1dClick`、`l0_attribution_maturity_min_pct`、CONFLICTS C20），不写平台默认天数。",
+    "我复跑实例层得到 1394 节点（`.nodes.json` 累加 ✓）+ `instances/s23-wb-growth.edges.json` 内嵌 24 个 nodes = 1418；文档只写 1394/1393。改稿时须在 §0／§1.1 加注这一处，否则新断言会再造一个互斥计数（文档自己的 V5 主题）。",
+    "行号基于当前 md（542 行）。§0 在文件前部，改后行号整体漂移：建议自下而上改，或按 finding 分组整段替换。",
+    "同名 html（`ontology-ad-landing-registry-and-provenance-gate-stable.html`，实测含 `W3a` 16 处、「术语与行话锚点」4 处，与 md 同批生成）与草稿 `archive/docs/ontology-solution-ad-lightweight-landing-draft-20261218.md`（同句位于行 26/59/67/136/260/399/483）必须随正文一起改，否则正式方案与交付副本口径分裂。",
+    "我保留了文档全部 [事实] 实测数据与代码审计（TCPL 53%、止血线 0.70、source 5 处错配经 CONFLICTS.md 行 23/26/37/41/42 复核为真、preset 实存于 runtime_config.py:113/124/150、DuckDB 行数用 AD-Growth 自带 venv 只读复跑一致）——没有任何一条建议以「删证据」换取结论。"
+   ],
+   "findings": [
+    {
+     "claim": "§1.1 节标题把结论写成「已建两套半，故『建本体』是伪命题」（行 67），§0 行 37 进一步写「有条件建，但建的不是本体，是『对齐 + 引用门禁』工程」。这把「从零重复建模是伪命题」偷换成「建轻量级本体是伪命题」，与已确立的决定（复用已有资产、建可运行的广告投放轻量本体）正面冲突；文档自己的 §0 行 50 术语锚点已经把「本体」定义为「已建的 SKOS-lite 模式层 + L5 registry 投影层」，即本体是要建的东西，不是被否掉的东西。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:67（并同 §0:37）",
+     "consequence": "读者（含未来任何评审）按 §1.1 标题会把本项目判定为不立项；W2–W5 的语义层交付全部失去名义依据，§4/§5 的行只能以「数据清洗 + lint」名义执行，轻量本体永远不会被建出来。",
+     "recommended_edit": "行 67 改为：`## 1.1 已建两套半，故「从零另建」是伪命题；本项目建的是复用层（= §0 术语锚点定义的轻量本体）`。行 37 首句改为：`[推断] 必要性等级：建。建的是「已有模式层 + 口径注册表 + 引用门禁」这一层轻量本体——本体不新建概念，新建的是把两套已有资产接成一层的绑定与门禁；被否掉的只有「从零另建一套平行本体」与 RDF/OWL 标准栈（§3.1）。`其余四条实测依据原样保留。"
+    },
+    {
+     "claim": "§0 行 59「对外名称：『口径注册表 + 引用门禁』，不叫『轻量本体』」、§8 K2 行 399「对外停用『轻量本体』一词」、§12.1 行 483「没改、仍站得住：… 对外停用『轻量本体』」、frontmatter 行 2 标题同样去掉「本体」——四处把命名与立项绑定，且写成不可逆判断。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:59（并 §8:399、§12.1:483、frontmatter:2）",
+     "consequence": "名称被预先注销后，任何后续「本体」交付都要先推翻 stable 文档的命名条款；§12.1 行 483 还写明「推翻它们要的是新证据，不是新框架」，等于把用户的决定挡在文档自锁条款外。",
+     "recommended_edit": "frontmatter 行 2 改为 `title: 跨境电商广告投放·轻量本体（复用已有资产：模式层 + 口径注册表 + 引用门禁）方案`；行 59 首句改为 `对外名称：「广告投放轻量本体（口径注册表 + 引用门禁）」——工程侧名与本体名并列使用，不再互相替换`；行 399 K2 后半改为 `→ 只撤 L5 公网投影形态与「提升决策质量」措辞，「轻量本体」一名保留（本体内容在 schema/registry，不在 L5 生成物）`；行 483 删去「对外停用『轻量本体』」一子句，其余四条保留。"
+    },
+    {
+     "claim": "§8 K1 行 398 把 G3 变异不红的后果写成「判 G3 失败，回滚 L4/L5 全部，只保留 W1 四类 bug，此后不得再以『本体』名义立项」，§0 行 59 写作「判『不该建』」。但 §0 行 37 自己已说明 G3 判据不成立：「文档、注释、prompt、CI 脚本同样可实现『改一处，另一侧的 CI 会红』，故不构成『本体不可替代』的证据」。G3 变异对象（`ad:rule:eq-primary`、CONFLICTS C 编号）都是已有资产上的字符串存在性检查，不红只说明门禁没接通。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:398（并 §0:59、§0:37、§0:45）",
+     "consequence": "一个只证「接线成功/失败」的实验被用来判「本体该不该存在」，K1 成为方案里唯一的立项否决口；W2 一旦失手，本项目在文档层面永久终止，且 §5 行 350 会顺带停掉 W3a/W3b 的已核实亏损修复。",
+     "recommended_edit": "行 398 改为：`- **K1（G3 失败）**：W2 变异测试不红 → 判「跨仓引用门禁未接通」，只回滚 L4 的双仓断言与 L5 接线，`W3a`/`W3b` 降级为单仓 lint 继续执行；本体的存在性由 §1.2 已核实烧钱破损与 V2–V5 判，不受 K1 影响。`并在 §0 行 45 G3 行末追加一句 `（G3 只判门禁接通性，不判本体必要性——见 §0:37）`。§0 行 59 的「判『不该建』」改为「判『门禁未接通』」。"
+    },
+    {
+     "claim": "§5 依赖顺序铁律行 350 写「W2 的 G3 不红 → 停在 W2，不进入 W3a/W3b 之后的任何扩展」，把 W3a 的错值收口（TCPL 双公式 $67.50 vs $103.50、`trigger_hub.py:371` 硬编码 4.0（实测该行现为 `if platform_roas >= 4.0 and causal_blocked:`）、`1500.0` 19 处）与 W3b 别名归一（未知 SKU 静默回落 M9/M5）挂在一个 lint 变异实验上。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:350（并 §5:336「不红即 K1 停」）",
+     "consequence": "已核实正在烧钱的修复项失去执行条件，方案的确定收益（§2 价值分层 1）与本体建设一起被 G3 单点绑架；W1–W5 中 W3a/W3b/W5 三段实际上不可达。",
+     "recommended_edit": "行 350 中段改为：`W2 的 G3 不红 → 停在 L4 双仓接线（改做单仓 lint），W3a 错值收口与 W3b 别名归一照常执行，其验收只看 V3/V4，与 G3 无关；` 并删「不得再谈 Market/Brand 类」中的「再谈」限制，改为 `Market/Brand/platform_object 的 canonical 映射按 §3 L2 执行，但不新增 OWL 类`。行 336 的「不红即 K1 停」改为「不红即按 K1 回滚 L4，W3a/W3b 续做」。"
+    },
+    {
+     "claim": "G5（§0 行 47、行 59 K2、§2 V6 行 188–193、§5 W4 行 339、§5 行 350「L5 永不启用」、§12.2 行 494）被设成本体/投影层存在的前置实验，但该实验在结构上测不到本体：arms 只变 `preset_id`（实测 `runtime_config.py:113/124/150` 三 preset 实存），且 §2.0 行 166 规定本层不进运行时路径 → 注册表是否存在对工单集合零影响。同时语料不存在：我用 AD-Growth 自带 venv 只读查询 `data/ad_growth.duckdb`，`meta_performance_ads=0`、`analyzed_ads=25`、`action_logs=1`，`data/sample_meta_ads_manager_en.csv` 含表头共 9 行，均低于 V6 自设下限（≥120 广告-日、每 arm 非空）。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:188（判据统一见 §0:47、§5:339、§8:399、§5:350）",
+     "consequence": "W4 不可达 → 按行 350 与 K2，L5 永不启用、「轻量本体」被停用；一个跑不起来且与本体无关的实验成为整个方案的隐形终止条件。",
+     "recommended_edit": "行 192 判据段改为：`G5 只判两件事：(1) 哪些口径值得先接（按 arm 间差集排序），(2) L5 投影形态是否启用。G5 不作为本体存在性判据，也不停用「轻量本体」一名。`并在 V6 前置条（行 189）与 W4 行（行 339）补实测基数：`本仓现况：meta_performance_ads=0、analyzed_ads=25、sample_meta_ads_manager_en.csv 8 条数据（均 <120 广告-日下限）`；行 339 交付物前加一步：`W4-a（无需外部语料）：用 analyzed_ads 25 条跑影子基线，只出四清单与差集形状，不判 G5`；§11 行 464 的语料等待改为带截止：`owner 于 W4 起始 +10 个工作日未交付 → 记 §11「G5 未跑」，W1–W3b 与本体外壳照常交付`。"
+    },
+    {
+     "claim": "L5 默认关闭 + 拒加字段 + 弃公网出口构成闭环，使本体永远拿不到消费者：行 220（L5 仅 G3+G5 双过后启用）、行 293（不加 scope/currency/attribution_window，理由「无运行时消费者」）、行 304（弃 registry 上公网 MCP resource，「先有消费者再谈」）、行 340/350（双 kill 门）。而「无运行时消费者」这一前提与实测相反：`decision_engine.py:13` 已 `from ad_growth.runtime_config import runtime_config`、`cfg[` 读取 31 处、全仓含 `ad_growth/`＋根级共 28 个 py 文件引用 runtime_config —— 口径注册表今日就在决策运行时路径上。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:293（闭环另见 §3:220、§4.2:304、§5:340、§5:350）",
+     "consequence": "消费者条件与启用条件互为前置 → 本体只剩 `check_provenance_refs.py` 一个 lint，无数据形状、无运行时读点；W5 交付物（行 340）在文档逻辑上不可达，§6 信号 1/5 的断言也无对象可跑。",
+     "recommended_edit": "行 293 备注改为：`口径注册表已有运行时消费者（decision_engine.py:13 import runtime_config，cfg[...] 读取 31 处，全仓 28 个 py 文件引用），故新字段的消费者条件已满足；本层只把「值」限定为可派生或 TODO-confirm，不抄第二份数值（合 G2）。`并把 L5（行 220）改为：`L5 投影层：registry 形状与 lint 在 W2/W3a 交付（复用 docs/workflows/templates/registry-items.md 的 13 键形状与 check_registry.py，实跑 PASS）；生成物 + 逐字节 diff 断言 + 公网出口仍须 G3 过后启用。`"
+    },
+    {
+     "claim": "本体被精简成引用 lint，指标层缺币种 / 归因窗口 / 费用口径三类限定词，而这三类恰是业务已裁决必须带限定词引用的对象：AST 实测 `parameter_schema.py` 43 键 × 恰 13 字段（key/group/group_title/label/unit/type/default/min/max/step/source/caliber/formula），无 currency / window 字段，币种只藏在 `unit`（`RMB`、`RMB/USD`）与键名后缀（`_rmb`/`_usd`）；`CONFLICTS.md:42` 与 `:75` 的 C20 裁决写明 CAC 差异是「分子范围+币种+统计窗口不同…不可直接换算比较，引用须带限定词」；`meta_preflight.py:22` 的 `ADSET_RE` 把归因窗口 `(7d1d|1dClick)` 编进 AdSet 命名，`decision_engine.py:23/109/293/305/372` 用 `l0_attribution_maturity_min_pct` 与 Day-7 fair share 做闸；图谱侧 87 个 `ad:Metric` 节点中 unit 4 个、currency 2 个、window 1 个（我逐分片复跑）。文档却在行 293 拒绝加字段、行 264 只承认「ROAS 应拆为指标+窗口+币种口径」而落到 registry_ref。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:293（并 §3.1:264、§1.2:112、§4.2:292）",
+     "consequence": "`registry_ref` 只携带指针、不携带限定词 → 消费方仍需读中文 caliber 散文才能判「哪个 CAC」，C20 类混算（RMB 全口径 vs USD 纯媒体费）lint 抓不到；所谓口径注册表退化成编号存在性检查，无法阻止 §1.2 已核实的那类同名不同域错值复发。",
+     "recommended_edit": "行 293 的「不加 scope/currency/attribution_window 三字段」整段替换为：`补 currency / attribution_window / cost_scope 三字段：值优先派生（unit 串、键名后缀 _rmb/_usd、CONFLICTS C19/C20 裁决、ADSET_RE 的 7d1d|1dClick），不可核对者填 TODO-confirm，绝不手抄阈值；CI 断言：凡 key 含 roas|cac|cpa|acos|tacos|ltv 的键，三字段非空且 ∈ 受控枚举。`并把 §2 V3（行 179–180）指标 (b) 扩为 (c)「混币种/混窗口引用数（基线：87 个 ad:Metric 节点中 currency 2、window 1；parameter_schema 43/43 无独立字段）」；§6 信号 1 的 `hand_written_values == 0` 后追加 `且口径限定词非空`。"
+    },
+    {
+     "claim": "多品牌承诺无证据却被当作设计约束：行 362 以「品牌 #2 接入必然带来新发现错配」为由把 mismatch/unresolved 棘轮写成**不硬失败**，行 414（§8.1 P3）整条防线以「品牌 #2 接入」为前提，行 428 用 [推测] 推 1→10 品牌，行 253 反过来又以「品牌在数据层」为不建 Brand 类的理由。实测基数：`data/ad_growth.duckdb` 的 `analyzed_ads` 只有 5 个 brand 值（Momcozy 6 / Eufy 5 / Medela 5 / Elvie 5 / Spectra 4），其中 4 个是 `category_registry.py`  COMPETITOR_REGISTRY 的竞品品牌，自有品牌仍为 1 个。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:362（并 §8.1:414、§8:428、§3.1:253）",
+     "consequence": "用一个未证实的未来场景给门禁放软（棘轮不硬失败），既削弱本层唯一可机器化的约束，又让「本体按多品牌可扩展」的承诺没有基数支撑。",
+     "recommended_edit": "行 362 改为：`新增键一律硬失败；存量 5 处已核实错配走棘轮逐月清零（基线见 §2 V2）。实测基数：自有品牌 1 个，analyzed_ads 的 5 个 brand 值中 4 个是竞品（category_registry.py COMPETITOR_REGISTRY），故品牌维度按现有 brand_id 字段建模，不预设第 2 个自有品牌。`行 414 的「（品牌 #2 接入）」改为「（新键接入）」；行 428 保留 [推测] 但把「1 品牌 → 10 品牌」改成本段实测的「1 自有品牌 / 5 个 brand 取值（4 竞品）」；行 253 的不建 Brand 类理由保留。"
+    },
+    {
+     "claim": "文档把 `ad:` 称作 IRI（行 86、299、319、372）并把 `@context`、`vocabulary.json` 当作既有产物写进失效风险（行 350），隐含「JSON-LD／可解引用已支持」。实测反驳：整个 graph 目录（schema 四件套 + graph/README.md）`@context` 命中 0，无任何 `ad:` 前缀→命名空间声明；模式层键名是 `id`/`type`（classes/terms/rules 首项实测），实例层是 `@id`/`@type`，两套约定并存（行 265 亦记 `kb_ops/graph_query.py` 读 `id/type`）。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:86（并 §4.2:299、§5.0:319、§6:372、§5:350）",
+     "consequence": "「可解引用」在语义上不成立，registry_ref 的 hit/dangling 实际只是字符串存在性检查（文档 §8.1 P3 已自认这点）；对外若按 IRI/JSON-LD 叙述本体，会被一句「你的 @context 在哪」驳倒，且 `vocabulary 快照` 在 §4 改动表与 §5 交付物里没有任何一行负责产出它。",
+     "recommended_edit": "全文 4 处「`ad:` IRI」改为「`ad:` 前缀名（当前无命名空间声明，不可解引用）」；行 350 改为：`G1 未通过前禁止产出无消费者的新台账；W2 交付 graph/schema/context.json（@context：ad: → IRI 映射 + 已用类/属性 term）并统一模式层键名（二选一：全用 @id/@type，或全用 id/type 并在 ADR 声明），validate.py 增断言「实例出现过的每个 @type 都在 context.json 有 term」。`并在 §4.1 表新增一行：`AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/context.json（新建）| @context + term 清单 | W2 | 由 classes/terms 派生，人写 0 值（G2）`。"
+    },
+    {
+     "claim": "「不可改变决策质量」被写成铁律：§0 行 34「不主张决策质量提升」、§2.0 行 159「不是决策质变」、行 166「本层**不进入** decision_engine 运行时路径」、行 171「明确不主张」、§5.0 行 314、§8.1 行 419、§12.1 行 478。但同一文档 §0 行 26 与 §1.2 行 100–102 证明五处已核实破损全在决策路径且正在烧钱（止血线 0.70 使 ROAS 0.70~1.25 区间每条该关广告继续烧；TCPL 双公式由 `meta_preflight.py:216` 写进 Meta Campaign 名与自动化规则），而行 297 的 W1 项本身就把 `trigger_hub.py:371` 改成读注册表 —— 已经在动运行时路径。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:166（并 §0:34、§2 价值分层:170–171、§5.0:314、§8.1:419、§4.2:297）",
+     "consequence": "价值主张与建设内容互相抵消：文档一边把「修掉已烧钱错值」列为唯一硬证据，一边承诺本项目不改变决策结果；任何后续评审都可据此判本项目无收益，W3a 的改名收口也失去正当性。",
+     "recommended_edit": "行 166 与行 238 的铁律改为：`本层不改判定控制流（阈值语义、分支、动作类型不动）；但被引用的口径值必须从注册表单点读取——已核实烧钱五处（TCPL 双公式、止血线 0.70、4.0、1500.0、未知 SKU 回落）在 W1/W3a 直接改读注册表，这就是本项目对决策质量的改变面。改阈值本身的裁决（如 0.70→派生 1.25）仍归 owner（§8 风险条）。`行 34 的价值行改为：`确定可得 ≈1 sprint（含五处已核实错值收口＝决策侧可观察差）；条件价值仅 G3 过后启用 L5 投影；不主张「图/推理提升检索质量」这类未证实收益`；行 171 删去「本体提升决策质量」一项，只保留「图提升检索推理至今无证据」。"
+    },
+    {
+     "claim": "§5 W1 行（行 335）把 W1 写成「期间禁止产出任何新语义制品」，§3.1 行 260 拒绝「第四份『轻量本体建模 SOP』」，§10 行 453 结论「不做第四次建模」。三处合起来在 W1 就禁掉了本体的外壳工件（registry 形状、context、平台对象映射表），尽管这些工件已存在于 `docs/workflows/templates/`（registry-items.md 22 条真实条目 + 45 处 TODO-confirm；check_registry.py 我实跑 `python3 -I` → CHECK: PASS；platform-objects.md 317 行含 AdSet/Creative 映射与代码指针）。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:335（并 §3.1:260、§10:453、§7:383）",
+     "consequence": "W1 只剩 bug 修复，本体形状工件被禁止产出，§7 又写明「W1 不用它开工、W2 之后才用」，于是首周无任何本体交付可见；「可运行」的验收被推到最远的 W5。",
+     "recommended_edit": "行 335 括号内容改为：`（G1，期间禁止新增无人消费的新类与平行台账文档；registry-items 的 13 键形状确认与 context.json 起草属 W1 范围，复用 docs/workflows/templates/ 已跑通工件）`；行 260 改为：`第四份「轻量本体建模 SOP」不建 | …；口径形状不写成文档，写进 registry-items.yaml + context.json + 一篇 ADR，值全部派生或 TODO-confirm`；行 453 改为：`**执行了，结论是「不做第四次平行建模，做把已有三层接成一层的复用」**（§1–§3）`；§7 行 389「W1 不用它开工」同步改为「W1 以它为形状基线，接线在 W2」。"
+    },
+    {
+     "claim": "§6 信号 5（行 365）与 §8 K5（行 402）的自动下线线取「滚动 30 天本层契约文件被 git 触碰的提交占比 <3.9%」，阈值直接来自基线 `graph/schema` 5/127；我复跑同一口径：`git rev-list --count HEAD`＝127、`git log -- docs/knowledge/ad-agent-qa/graph/schema`＝5，即 3.94%。也就是说下线线设在历史值的下沿，单 owner 稳态下必触发；而 §0 行 48 G6 与行 358 又把投入封顶在 0.5h/周（v3「每周半天」的折半）。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:365（并 §8:402、§0:48、§6:358）",
+     "consequence": "一条健康的门禁在无人改它的月份被判定「无人使用」而下线，L5 即便在 W5 启用也会被 K5 关掉；本体交付物自带定时终止，与「建可运行的本体」不可共存。",
+     "recommended_edit": "行 365 该句改为：`自动下线线改用使用证据而非提交churn：过去 90 天内本层 CI 断言至少红过一次，或 registry_ref 命中数 ≥ 当前切片条目数的 50%；两者皆零 → L5 生成物下线、lint 保留（W1–W3b 存量不动）。提交占比（历史基线 5/127 = 3.94%）只作观察指标，不作下线判据。`行 402 K5 末句同步改为引用上述判据；G6 的 0.5h/周 封顶保留。"
+    },
+    {
+     "claim": "§5.0 降级版本（行 328）写「只有 1 周：只做 W1 … W2 的 G3 接线不判、L5 不提、W2 之后全部不动」，与行 312「做这套方案必然挤掉现有工作」和 §5 W1 行（行 335）的 3.5d 组合后，实际默认落点就是「只修 bug、不建本体」；文档通篇没有任何一条「本体的最小可运行交付」路径。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:328（并 §5.0:312、§5:335）",
+     "consequence": "时间受限即等于放弃本体，W2–W5 在资源受限时全部清零；用户已决定要建，文档却没有给出「小预算下仍建成最小可运行本体」的分支。",
+     "recommended_edit": "行 328 的 1 周版改为两条并列：`- 只有 1 周（≈3.5d）：W1 全部 bug 修复 + 最小可运行本体切片 = registry-items 22 条的 13 键形状落进 parameter_schema（字段值派生或 TODO-confirm）+ context.json 起草 + check_registry.py 进单仓 CI 一个 step；G3 双仓接线与 L5 生成物不提，不影响本体存在。`并在行 312 段末补一句：`本项目最小交付物 = 口径注册表形状 + 一处 CI 断言 + 一篇 ADR；W2 之后为扩展段。`"
+    },
+    {
+     "claim": "§1.2 行 86 末与 §1.3 行 136 末把「读法提醒」升级为终止条款：行 86「后者归 G3 判，不红即按 K1 判为不需要，故本节不构成自建理由」；行 136「若 D1 两项实测推翻承重推断…或 G3 变异不红，直接执行 §8 K1 降级为『不该建』」；§0 行 33 必要性行同样写「跨仓运行时读取 = 0 只证未接线、不证需要」。三处把 §1.2 自己列出的 10 类已核实破损（含 source 5 处指错、门禁无牙、27 张 hold 卡静默通过）从「立项理由」中剔除。",
+     "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:136（并 §1.2:86、§0:33）",
+     "consequence": "文档最强的证据段被自述为「不构成自建理由」，立项理由只剩 G3 一条可证伪主张；一旦 G3 不成立，§1.2 整节的破损事实不再支撑任何建设，W1–W5 失去共同前提。",
+     "recommended_edit": "行 86 末改为：`后者归 G3 判接线质量；跨仓零读取本身正是「两套已有语义资产互不可校验」的定义性证据，构建立项理由之一。`行 136 末改为：`若 D1 两项实测推翻承重推断，缩掉对应交付项（V7/三件②）；G3 变异不红只回滚 L4 接线（见 §8 K1 修订），§1.2 十类已核实破损仍独立支撑本层建设。`§0 行 33 必要性行改为：`投递／门禁／溯源指针／错值四处破损已实测；跨仓运行时读取 = 0 = 未接线的事实本身，即本体层缺失的定义。`"
+    }
+   ],
+   "summary": "审阅完成（只读，未改任何文件）。正式方案 ./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md（542 行）里有 14 处与「复用已有资产、建可运行的广告投放轻量本体」这一决定相冲突的句子：它们不是措辞问题，而是结构性的终止条款——(1) §1.1 标题与 §0:37 把「从零重复建模是伪命题」写成「建本体是伪命题」；(2) 对外名称被预先注销为「不叫轻量本体」（§0:59、§8 K2:399、§12.1:483、frontmatter 标题）；(3) G3 变异实验（只测「改一处对侧 CI 会不会红」）被当成存在性判据（K1:398「此后不得再以本体名义立项」），而文档自己在 §0:37 已承认 CI 脚本即可实现该效果、G3 不能证伪本体；(4) §5:350 又让 W3a/W3b 的已核实烧钱修复被 G3 绑架；(5) G5 的 15% 实验既跑不起来（我实测 data/ad_growth.duckdb：meta_performance_ads=0、analyzed_ads=25、sample_meta_ads_manager_en.csv 含表头 9 行，均低于 V6 自设 ≥120 广告-日下限），又与本体无关（arms 只变 preset，本层按 §2.0 不进运行时，工单差对「本体是否存在」零灵敏度）；(6) L5 默认关闭 + §4.2:293 以「无运行时消费者」拒加 currency/attribution_window + §4.2:304「先有消费者再谈」构成闭环，而该前提为假：口径注册表今日就在运行时路径上（decision_engine.py:13 import runtime_config，cfg[...] 读取 31 处，28 个 py 文件引用）；(7) 结果是把本体精简成引用 lint，而 CONFLICTS.md:42/75 的 C20 裁决明确要求「分子范围+币种+统计窗口」限定词，meta_preflight.py:22 的 ADSET_RE 已把归因窗口 (7d1d|1dClick) 编进命名，87 个 ad:Metric 节点中 unit 4 / currency 2 / window 1（我逐分片复跑）；(8) 多品牌承诺无基数支撑（analyzed_ads 的 5 个 brand 中 4 个是 COMPETITOR_REGISTRY 竞品，自有品牌 1 个），却被用来把棘轮写成不硬失败；(9) 文档把 `ad:` 称作 IRI、把 @context/vocabulary.json 当既有产物（§5:350），实测 graph 目录 @context 命中 0、无命名空间声明，且模式层用 id/type、实例层用 @id/@type，「可解引用」语义不成立，vocabulary 快照没有任何交付行；(10) 「不进入运行时路径 / 不主张决策质量提升」与文档自己列出的五处已核实烧钱破损互相抵消；(11) W1「禁止产出任何新语义制品」+ 不建第四份建模 SOP + 「不做第四次建模」共同禁掉本体外壳，尽管 docs/workflows/templates/ 的 13 键形状与 check_registry.py 已实跑 PASS；(12) 自动下线线 <3.9% 几乎等于历史基线（我复跑 5/127＝3.94%），单 owner 稳态必触发；(13) 1 周降级版等于只修 bug 不建本体；(14) §1.2 十类破损被 §1.2:86／§1.3:136 自述为「不构成自建理由」。所有改稿建议都是最小替换（给出可直接落笔的替代文本），文档全部 [事实] 实测证据与代码审计保留，无任何建议以删证据换结论。"
+  }
+ ],
+ "challenge": {
+  "boundaries": [
+   "全程只读：未创建、未修改、未删除 lightweight_ontology / AD-Agent / AD-Growth 任何文件。跑过的动作只有：读文件、grep、只读 json 统计脚本（python3 -I）、git rev-list 与 git log 计数、AD-Growth 自带 venv 的 duckdb read_only 连接、以及 AD-Agent graph/tools/validate.py（纯校验、只写 stdout，磁盘无变化）。",
+   "两路审计的结论我没有全盘接受：审计 A 第 2 条（Benchmark 属性契约脱节）、第 8 条（rules.json 状态滞后 15 天）、第 14 条（无 join key）、第 16 条部分、审计 B 第 1 至 5 与 11 至 14 条我逐条独立复验为真；审计 B 第 9 条「把 vocabulary.json / @context 当作既有产物」是误读（正式稿行 350 把它们列为待产出且被 G1 门禁的对象，不是既有产物），我据此改写为「全文 4 处 ad: 称 IRI 与可解引用不成立」；审计 A 第 15 条建议的 graph/schema/context.json 与第 14 条的数值双向登记，属引入新制品/新真相源方向，未采纳（见第 6、9 条）。",
+   "未验证：生产端点 ad.sagegogo.com/mcp 与 aigc.sagegogo.com/mcp（无 token、不联网），故 V7 的 0/1393 仍是机制推断，本次未给它上色；git 远端历史、staging 桥是否真开过 PR、两个仓的分支与提交节奏未查，第 8 条只描述代码可达路径与本机 .env 事实，不等于泄露已发生。",
+   "未审计：第三仓 AI组织变革/docs/08-data/ 的 21 份 SEMANTIC-CONTRACT 正文；AD-Agent 35 个分片中除 meta-ads-diagnosis / s30-bi-index / s23-wb-growth 外的节点正文与 coverage_notes；AD-Growth 约 85 个模块的调用语义与公式正确性；CONFLICTS 30 条的内容对错（哪条口径该赢属业务裁决）；正式稿引用的外部文献（Fivetran、unified.to、Apache Ossie、IAB、Morph-KGC、HICSS 47.9%、四平台归因窗口天数）仍维持文档自带的待核实标注。",
+   "修订落点风险：正式稿 542 行，行号自下而上会漂移；同名 html（docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.html，156.1K）与草稿（archive/docs/ontology-solution-ad-lightweight-landing-draft-20261218.md，98.0K，同句位于行 26/59/67/136/260/399/483）必须随正文同批重建，否则正式稿与交付副本口径分裂（文档 §12.3 自己立过这条规矩）。"
+  ],
+  "findings": [
+   {
+    "claim": "【已核实｜反驳极端推论「已有图谱=已建本体」】正式稿行 50 术语锚点把「本体」定义为「已建的 SKOS-lite 模式层（graph/schema 四件套）＋ L5 registry 投影层」，行 67 据此判「建本体是伪命题」。我独立实测：AD-Agent 的 src/ 目录内唯一被代码读取的 schema 文件是 terms.json（grep 模式 classes|relations|rules|terms 加 .json，在 src/ 全部 py 中仅 src/graph_query/__init__.py:92 一处命中）；classes.json 与 relations.json 只被 CI 校验器 graph/tools/validate.py:23-24 读取；rules.json 在两仓代码里零消费者；validate.py 全文 properties 命中 0 次、且不读 rules.json，实跑输出 PASS: 0 errors, 0 warnings，而同一份实例数据里 96 个 ad:Benchmark 节点有 95 个不含 classes.json:64-70 声明的任一属性（真实键 normal 58 / warn 57 / abn 57 / src_sys 57，值全是散文串如 80~120%）；rules.json 用到的 4 个 type 值 4/4 未注册进 classes.json。结论：已建的是词表层＋实例语料＋一条存在性校验，本体的四项承诺（类型契约、属性形状、规则语义、生命周期过滤）在两仓均无生效点。「模式层已建」为真，「故本体已建、再建即伪命题」为伪。",
+    "consequence": "按行 50/67 现写法，任何评审读到「本体已建」即判本项目无需建模，W2–W5 的语义层交付失去名义依据；而「声明存在、无人执行」恰是两仓今天最贵的失效形态，文档却把它写成结论而不是待修事实。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:50 与 :67（连带 :20、:71 的「模式层…进 CI」行）",
+    "recommended_edit": "行 50 该四词定义替换为：本体＝模式契约（类型＋属性形状＋规则＋生命周期）且契约在消费端生效；本仓现状＝词表层已建（classes 28 / relations 27 / terms 18 / rules 17，schema_version 0.1.x）＋实例语料已建（1394 节点 / 2540 边）＋生效层未建（src/ 唯一读取的 schema 文件是 terms.json；rules.json 零代码消费者；validate.py 不读 classes.properties 也不读 rules.json，实跑 PASS 0/0 的同时 95/96 个 ad:Benchmark 违反 classes.json:64-70 的声明属性，声明键 metric_ref/checkpoint/tier/value/source_ref，实例键 normal/warn/abn/src_sys，且 normal/warn/abn 的 172 个取值全为 str）。本项目要建的是生效层＋跨仓绑定，不是第一份词表；把「图谱已有」当「本体已建」是概念偷换，与被否掉的「从零另建平行本体」是同一个错误的两个方向。行 67 标题改为：## 1.1 已建词表层与实例语料，故「从零另建」是伪命题；本项目建的是生效层与绑定层（＝轻量本体）。行 20 的 README 语义层引用后追加一句：[事实] 该校验不覆盖属性契约（validate.py 不读 classes.properties），故「进 CI」不等于「契约生效」。"
+   },
+   {
+    "claim": "【已核实事实＋工程提案混合｜事实与提案必须分离】行 59、行 399（K2）、行 483（§12.1 没改仍站得住…对外停用「轻量本体」）、frontmatter 行 2 标题，四处把命名与立项绑成不可逆条款，行 483 另写「推翻它们要的是新证据，不是新框架」。但支撑这些命名的论据全部是 [推断]（行 37 必要性等级、行 136 降级路），而文档自己的行 50 又把「本体」定义成包含待建的 L5 投影层，即本体是产出物而非既有物——命名条款与术语锚点自相矛盾。实测事实部分与命名无关：src/ 只读 terms.json、rules.json 零消费者、5/5 条 C 编号引用指错、hold 卡可从 Bot 面漏出、TCPL 双公式差 53%，这五类证据既不支撑「不配叫本体」，也不支撑「必须叫本体」。",
+    "consequence": "名称被预先注销后，任何后续本体交付都要先推翻 stable 文档的命名条款；评审可用行 483 挡掉重议，用户已确立的决定（复用已有资产、建可运行的广告投放轻量本体）被文档自锁条款排除在外。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:2、:59、:399、:483",
+    "recommended_edit": "frontmatter 行 2 改为：title: 跨境电商广告投放·轻量本体（复用已有资产：模式契约 + 口径注册表 + 引用门禁）方案，并把 updated 改为实际修订日。行 59 首句改为：对外名称：「广告投放轻量本体（口径注册表＋引用门禁）」，工程侧名与本体名并列使用、不再互相替换。行 399 K2 后半改为：只撤 L5 公网投影形态与「提升决策质量」措辞，「轻量本体」一名保留（本体内容在 schema 与 registry，不在 L5 生成物）。行 483 删去「对外停用『轻量本体』」子句，其余四条（有条件建、G3/G5 双 kill、§3.1 不建清单、0.5h/周 配下线线）原样保留，并在其后补一句：[事实] 命名不承载判据，改名不改变任何一条 G 判据与验收。"
+   },
+   {
+    "claim": "【已核实｜G3 的正确位置】G3 的判据（行 45）是「改 rules.json 的 ad:rule:eq-primary 或重排 CONFLICTS C 编号 → 对侧 CI 变红」，即只测接线接通性；文档行 37 自己已承认「文档、注释、prompt、CI 脚本同样可实现改一处对侧会红，故不构成本体不可替代的证据」。但行 398（K1）却把它升级为终止条款「此后不得再以『本体』名义立项」，行 350 再让 W3a 错值收口与 W3b 别名归一（已核实正在烧钱：TCPL 双公式、trigger_hub.py:371 实测该行确为 if platform_roas >= 4.0 and causal_blocked:、1500.0 共 19 处、未知 SKU 静默回落 M9/M5）挂在同一个 lint 实验上，行 86 与行 136 又把 §1.2 十类已核实破损自述为「不构成自建理由」。G3 目标物现状也已核实是纯字符串：AD-Growth 对 eq-primary 的唯一引用是 parameter_schema.py:418 自由文本 source 值 meta-diagnosis-metrics / eq-primary（不带 ad:rule: 前缀、无解析器），CONFLICTS C 编号同理无解析。",
+    "consequence": "一个只证「门禁接通/未接通」的实验成了唯一立项否决口：W2 失手即项目在文档层面永久终止，同时 §5.0 三件② 与 §2 价值分层 1 的确定收益（五处烧钱错值修复）随本体一起清零；文档最强的证据段（§1.2）被自我作废。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:398（连带 :37、:45、:59、:86 末、:136 末、:336、:350、:483）",
+    "recommended_edit": "行 398 K1 替换为：K1（G3 失败）＝W2 变异测试不红 → 判「跨仓引用门禁未接通」，只回滚 L4 的双仓断言与 L5 接线，W3a 错值收口与 W3b 别名归一下降为单仓 lint 继续执行；本体的存在性由 §1.2 已核实破损与 §2 V2–V5 判，不受 K1 影响。行 45 G3 行末追加：（G3 只判门禁接通性，不判本体必要性，见行 37）。行 59 的「判『不该建』」改为「判『门禁未接通』」。行 350 中段改为：W2 的 G3 不红 → 停在 L4 双仓接线（改做单仓 lint），W3a 与 W3b 照常执行、验收只看 V3/V4，与 G3 无关；Market/Brand/platform_object 的 canonical 映射按 §3 L2 执行，但不新增 OWL 类。行 336「不红即 K1 停」改为「不红即按 K1 回滚 L4，W3a/W3b 续做」。行 86 末与行 136 末的「故本节不构成自建理由 / 直接执行 K1 降级为不该建」统一改为：跨仓零读取与零解析器本身即「两套已有语义资产互不可校验」的定义性证据，构建立项理由之一；G3 不红只回滚接线。"
+   },
+   {
+    "claim": "【已核实｜G5 的正确位置】G5（行 47、行 192、行 339）被设成 L5 投影层与「轻量本体」名的前置实验，但该实验在结构上测不到本体：arms 只变 preset_id（runtime_config.py 三 preset 实存，我复验行 113/124/150 位置成立），而 §2.0 行 166 规定本层不进运行时路径 → 注册表是否存在对工单集合零影响。语料也不存在：我用 AD-Growth 自带 venv 只读查 data/ad_growth.duckdb，meta_performance_ads=0、analyzed_ads=25、action_logs=1，data/sample_meta_ads_manager_en.csv 含表头 9 行，全部低于行 193 自设下限（每 arm 非空且 ads_evaluated ≥120）；而行 193 末句写明「任一不满足即判实验不可判 → 按 <15% 停止（K2）」，等于「owner 未交语料」自动触发停用本体名称。行 464 的语料等待还无截止条件。",
+    "consequence": "W4 今天不可达，经行 350 与 K2 连锁，L5 永不启用且「轻量本体」被停用：一个跑不起来、且对本体存在性零灵敏度的实验成了全案隐形终止条件；文档自设的「不可判」出口把数据缺失写成否定结论。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:193（判据链另见 :47、:188-192、:339、:350、:399、:464）",
+    "recommended_edit": "行 192 判据段首句加限定：G5 只判两件事——(1) 哪些口径值得先接（按 arm 间差集排序），(2) L5 投影形态是否启用；G5 不作为本体存在性判据，亦不触发停用「轻量本体」一名。行 193 末句「任一不满足即判实验不可判 → 按 <15% 停止（K2）」改为：任一不满足即记「G5 未跑」，不触发 K2、不撤 L5 之外的任何交付、不停用名称。行 189 与行 339 补实测基数：本仓现况 meta_performance_ads=0、analyzed_ads=25、sample_meta_ads_manager_en.csv 8 条数据，均低于 ≥120 广告-日下限。行 339 交付物前插一步 W4-a（无需外部语料）：用 analyzed_ads 25 条跑单臂 dry_run 影子基线，只出四清单与差集形状，不判 G5。行 464 改为带截止：owner 于 W4 起始 +10 个工作日未交付 → 记「G5 未跑」入 §11，W1–W3b 与本体外壳照常交付。"
+   },
+   {
+    "claim": "【已核实｜前提为假】行 293 用「那 129 个值（43 键 × 3 字段）无运行时消费者」作拒加字段的唯一理由，行 304 用「先有消费者再谈」弃 registry 出口，行 220 与行 340、行 350 的 L5 双门构成闭环；同时行 166 写「本层不进入 decision_engine 运行时路径」，而行 297 的 W1 项就是让 trigger_hub.py:371 改读 cfg。我实测前提不成立：AD-Growth ad_growth/decision_engine.py:13 已 from ad_growth.runtime_config import runtime_config，同文件 cfg 方括号读取 31 处，:104/:140/:208 三处 get_params()；仓内引用 runtime_config 的 py 文件远多于文档口径（含 tests 共 37 个，文档 §0 已声明其 27/28 两口径算式）。即口径注册表今日就在决策运行时路径上，文档一边在行 128 承认 decision_engine 全量从 runtime_config 读阈值，一边在行 166/293/304 以「无运行时消费者」设卡。",
+    "consequence": "消费者条件与启用条件互为前置 → 本体只剩 check_provenance_refs.py 一个 lint，无数据形状、无运行时读点，§4.2 与 §5 的 W5 交付在文档逻辑上不可达；同时「不进运行时」与「改读注册表」互斥，任何评审可据行 166 判本项目对烧钱错值无收益。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:293（连带 :220、:304、:340、:350、:166、:297、:314、:419）",
+    "recommended_edit": "行 293 备注改为：口径注册表已有运行时消费者（decision_engine.py:13 import runtime_config，同文件 cfg[...] 读取 31 处，:104/:140/:208 三处 get_params()），故新字段的消费者条件已满足；本层对值只作可派生或 TODO-confirm，绝不抄第二份数值（合 G2）。行 166 与行 238 的铁律统一改为：本层不改判定控制流（阈值语义、分支、动作类型不动）；但被引用的口径值必须从注册表单点读取——已核实烧钱五处（TCPL 双公式、止血线 0.70、4.0、1500.0、未知 SKU 回落）在 W1/W3a 直接改读注册表，这就是本项目对决策质量的改变面；改阈值本身的裁决（0.70 → 派生 1.25）仍归 owner（行 423）。行 34 与行 171 的「不主张决策质量提升」相应改为：确定可得 ≈1 sprint（含五处已核实错值收口＝决策侧可观察差）；不主张的是「图/推理提升检索质量」这类未证实收益。行 220 改为：registry 形状与 lint 在 W2/W3a 交付，生成物、逐字节 diff 断言、公网出口仍须 G3 过后启用（取消 G5 对 registry 形状的门）。"
+   },
+   {
+    "claim": "【已核实｜同时反驳「必须引入新真相源」】业务裁决明确要求口径带限定词，而本层设计恰好拒绝承载限定词：CONFLICTS.md:42（C20）原文「口径差异（分子范围+币种+统计窗口不同）… 不可直接换算比较，引用带限定词」，:75 同裁决；AD-Growth meta_preflight.py:22 的 ADSET_RE 已把归因窗口编进 AdSet 命名（可选值 7d1d 与 1dClick）；图谱侧 87 个 ad:Metric 节点里 unit 仅 4 个、currency 仅 2 个、window 仅 1 个（我逐分片复跑，与文档行 112 一致）；parameter_schema.py 43 键字段恰 13 个，无 currency/window 字段，币种只藏在 unit（RMB、RMB/USD）与键名后缀 _rmb/_usd。但补字段有一个必须守住的边界：AD-Growth 侧 43 键的 default/min/max 加 runtime_config 的 DuckDB 热覆盖与 BUILTIN_SCENARIO_PRESETS 已经是值的权威层，AD-Agent 侧同一业务量目前塞在 ad:Benchmark 的散文 props 里（例 ad:bench:momcozy-channel-kpi 的 tiktok 值是一串 ROAS>=8.0整改目标(当前6.2)/毛利率>=20%… 文本）。",
+    "consequence": "registry_ref 只带指针不带限定词 → 消费方仍须读中文 caliber 散文才能判「哪个 CAC」，C20 类混算 lint 抓不到，口径注册表退化为编号存在性检查；若改成两侧都存数值，则把第三份阈值登记表加进已经互相矛盾的两份里（这正是必须反驳的另一个极端）。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:293（连带 :264、:112、:179-180、:362）",
+    "recommended_edit": "行 293 拒加三字段的整段替换为：补 currency / attribution_window / cost_scope 三字段，值一律派生（从 unit 串、键名后缀 _rmb/_usd、CONFLICTS C19/C20 裁决文本、ADSET_RE 的 7d1d|1dClick 命名派生），不可核对者填 TODO-confirm，绝不手抄阈值；CI 断言：凡 key 含 roas|cac|cpa|acos|tacos|ltv 的键，三字段非空且属受控枚举。并加单真相源条款（写进行 293 末与 §9 行 438 硬约束清单）：数值的唯一权威落点保持 AD-Growth PARAMETER_SCHEMA 加 runtime_config 热覆盖层，AD-Agent 侧只保留指针与口径散文，不把阈值数值化写回图谱；跨仓一致性由 CI 对账脚本判「两侧引用同一 key 且值可派生」，而非由第二个仓保存第二份数字。行 179 的 V3 指标 (b) 扩为 (c)：混币种/混窗口引用数，基线 87 个 ad:Metric 节点中 currency 2、window 1，parameter_schema 43/43 无独立字段。行 362 的棘轮软化理由（品牌 #2）替换为实测基数：自有品牌 1 个，analyzed_ads 的 5 个 brand 取值中 4 个属 COMPETITOR_REGISTRY 竞品（Medela/Eufy/Elvie/Spectra），故新增键一律硬失败，存量 5 处错配走棘轮逐月清零。"
+   },
+   {
+    "claim": "【已核实｜两路审计均未覆盖的新事实，属「声明与实现分叉」类】AD-Agent 侧文档宣称 kb_bridge 产出 classes.json 本体节点并通过 ontology 门禁：cards/architecture/ad-growth-v3-dual-brain-integration.md:39 原文写 kb_bridge.py 生成 9 字段 frontmatter 卡「+ classes.json 本体节点」；但 src/kb_audit.py 对 @type|classes.json|relations.json 命中数为 0（我实测），即不存在任何本体校验；AD-Growth tests/test_step9_cross_repo_kb_bridge.py 的 _create_mock_ad_agent_repo() 里 3 行替身脚本打印「9-field + ontology gate OK」，把该假声明写进绿测输出。同时 kb_bridge.py:436-448 的 ontology_payload 三重违反 AD-Agent 自身约定（实测）：节点键用 id 而非 @id（graph/tools/validate.py:35 按 n 方括号取 @id，会 KeyError 或静默跳过）、实例 id 形如 comp:eufy / sym:xxx 无 ad: 前缀、payload 完全没有 edges 数组；行 446 还把绝对本机路径 str(md_path) 写进节点，同一 payload 经 :658 base64 提交远端。AD-Agent 侧 /staging 目录不存在（实测），config.py:49 的 AD_AGENT_AUTO_DISCOVER 默认 true 而 .env.prod.example:43 为 false，解析失败时 kb_bridge.py:135-141 静默回落 local_fallback_staging，本机 data/ad_agent_staging/ 下已落 3 套卡片＋graph＋manifest 三件套。",
+    "consequence": "正式稿 §1.2 已列「门禁无牙」（kb_audit WARN 不阻断）与「@id 与 id 不一致」（行 120），但没有这条「声明里存在一个从未实现过的 ontology 门禁」——它是最容易被后续方案继承的假前提，会让人以为回流链路已有校验；绝对路径进远端仓则是已核实的信息泄露面（本机 .env 无 AD_AGENT_GITHUB_TOKEN，故该路径今天失效，但 .env.prod.example:51-52 是打开的）。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:120 之后（§1.2 新增一条），并同步修 :299",
+    "recommended_edit": "在 §1.2 新增一段，标注全部为已核实事实：【已核实】本体门禁是虚构声明。AD-Agent cards/architecture/ad-growth-v3-dual-brain-integration.md:39 宣称 kb_bridge 产出 classes.json 本体节点并过 ontology 门禁，但 src/kb_audit.py 对 @type|classes.json|relations.json 命中 0（无任何本体校验）；AD-Growth tests/test_step9_cross_repo_kb_bridge.py 的 mock 替身打印「9-field + ontology gate OK」，把假声明固化进绿测输出。9 字段 frontmatter 门禁为真（kb_bridge.py:164-166），ontology 门禁为假。修法：在 graph/tools/validate.py 增 @id 存在性、@type 已注册、前缀合规三项检查并由 kb_audit 调用它，不新建第三个校验器；删除两仓所有 ontology gate 表述。并给行 299 的 kb_bridge 行补三项：节点键 id 改 @id 且实例 id 加 ad: 前缀；补至少一条 ad:sourced_from 边带 ref；行 446 的绝对路径改仓内相对 posix 路径（一行修）；写本地 fallback 时结果状态必须显式为 not_dispatched，daily_patrol 汇总须区分 staged_in_ad_agent 与 staged_locally，不合并计数；AD_AGENT_AUTO_DISCOVER 默认改 false（与 .env.prod.example:43 一致）。"
+   },
+   {
+    "claim": "【已核实｜图谱的自身语义到不了它唯一的运行时消费者】src/graph_query/__init__.py 的 _PRIMARY_RELATIONS（:22-28）与 _RELATION_LABEL（:29-38）用无前缀关系名，而实例边 @type 全带前缀（实测分布 ad:sourced_from 485、ad:part_of 386、ad:belongs_to 143、ad:conflicts_with 8），_load 在 :105 直接把 e 的 @type 原样入邻接表、neighbors() 在 :143 原样返回，故 :238-239 的优先级排序恒落到 index 未命中的第 99 档、:244 的中文标签恒回落成裸关系名，README:21 声称的「噪声大的 sourced_from/belongs_to 降级、conflicts_with 优先」完全不生效；全文件 props 命中 0 次（节点结构化数值到不了 LLM，只有人手写进 label 的字符串漏出去）；_node_label 在 :207 回落链是 label 或 term_id 或裸 id，而 terms.json 条目实际键是 id/zh/en（我实测首项键），即 term 命中显示为裸 ID。同时 relations.json:204-217 定义的 ad:escalates_to 与 ad:deprecated_by、ad:cross_domain_ref 实测 0 条使用，其 range 里的 ad:HITLGate 未注册进 classes.json（graph_export.py:35 另引用未注册的 ad:Concept）。",
+    "consequence": "这既是「已有图谱=已建本体」的正面反证（图谱的口径冲突边、阈值数值、生命周期在注入端全不生效），也说明切片若照 classes.json 声明写字段会读不到数据；8 条 conflicts_with 与 485 条 sourced_from 平等竞争 1400 字符预算，注入内容由分片插入顺序决定，口径冲突边大概率被挤出。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:114 之后（§1.2 同一主题，建议并入「同一条件三种表示互不校验」段），并同步 §4.1 表 :282",
+    "recommended_edit": "在该段末追加已核实清单：graph_query 的关系优先级表与中文标签表因缺 ad: 前缀恒不命中（_PRIMARY_RELATIONS:22-28 / _RELATION_LABEL:29-38 对 ad: 前缀边名的交集为 0），props 零读取（grep 命中 0），_node_label:207 的回落链缺 zh/en 导致 term 命中显示裸 id，lifecycle 四字段在消费端零过滤；ad:escalates_to / ad:deprecated_by / ad:cross_domain_ref 实测 0 条边，ad:HITLGate 与 ad:Concept 未注册进 classes.json（若真建出该类型节点，validate.py:41 立即报 unknown @type）。工程提案（写进 §4.1 validate.py 行之后新增一行，标 W2）：两处查表键统一加 ad: 前缀或取冒号后段（两行修），修完重跑 tests/test_graph_query.py 并断言中文标签出现；context_for 渲染 props 的数值字段并按 status 与 confidence 过滤；裁决后节点须真改 status 而非新增无人读的 status_override 自定义键（实测 ad:bench:s6:eq-g6 与 :s7:ctr、:s7:cpm 用的正是 status_override: adjudicated(C1/C4/C5)）；零使用关系与未注册类型要么补 ad:HITLGate 进 classes.json 并真建 escalates_to 边，要么从 schema 删除并修订 README 的能力叙述。切片形状采用实例真名（ad:Symptom 31 个节点里 29 个已带 metric/op/value 三元组），并把 classes.json:86-91 的 predicate/metric_ref/operator 改成 metric/op/value 以消除 schema 与数据的最后一次分叉。"
+   },
+   {
+    "claim": "【已核实｜反驳极端推论「必须引入 OWL/RDF/新真相源」，并把边界写死】审计与后续读者最容易从「classes.properties 与实例脱节、@type 无命名空间」推出「应该上 SHACL/JSON-LD 标准栈」。我实测该路线在本场景无收益面也无需求面：两仓 py/toml/yml 对 rdflib|pyshacl|shacl|ontop|sparql|jena 命中 0（与文档行 80 一致）；整个 graph 目录（schema 四件套＋graph/README.md）@context 命中 0，无任何 ad: 前缀到命名空间的声明；classes.json 与 terms.json、rules.json 首项键均为 id/type，实例层为 @id/@type，两套约定并存。因此文档行 86、:299、:319、:372 把 ad: 称作 IRI、把「可解引用」当既有能力，语义上不成立——hit/dangling 实为字符串存在性检查（文档 §8.1 P3 行 414 已自认这点）。同时审计 A 提出的两条补法（新建 graph/schema/context.json 手维护 @context、把阈值数值化写进 AD-Agent 侧）属新制品/新真相源方向，与 G2 行 44（人写数值/枚举/计数==0 且每数字可 grep 到派生代码）直接冲突。",
+    "consequence": "若不加这段，修订后任何一句「你的 @context 在哪」「这就是第 4 份真相源」都能驳倒正式稿；反之若采纳 context.json 手维护与 AD-Agent 侧数值化，就把标准栈从后门引入并新增一份需人抄写的权威文件——两个极端都会让本层失效。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:86（另 :299、:319、:372 的 IRI 措辞；边界段接 :243-261 §3.1 表末与 :52）",
+    "recommended_edit": "第一步（纯事实订正）：全文 4 处「ad: IRI」改为「ad: 前缀名（当前无命名空间声明、不可解引用；hit/dangling 实为字符串存在性检查）」，涉及行 86、:299、:319、:372。第二步，在 §3.1 不选清单表末追加两行，与既有五行并列：其一「JSON-LD @context / 手写 context.json｜不建」，可核对理由：graph 目录 @context 实测命中 0、模式层键名 id/type 与实例层 @id/@type 并存，但本层无外部 SPARQL/JSON-LD 消费者，手维护一份 term 清单即新增第 4 份需人抄写的权威文件，违反 G2；若确需 vocabulary 快照，由 classes.json 与 terms.json 在同一 CI step 派生产出（人写 0 值），不新建手工维护文件。其二「把 AD-Agent 侧阈值数值化（第二份数值登记）」｜不建，理由：值唯一权威在 AD-Growth PARAMETER_SCHEMA＋runtime_config 热覆盖层（见 §1.2 与 §9），AD-Agent 侧只留指针与口径散文，跨仓一致性由 CI 对账派生值判，不由第二仓存数字。第三步，行 52「建什么」首行由「全部加法，零新概念、零新依赖、零新真相源」扩为「全部加法，零新概念、零新依赖、零新真相源、零标准栈（OWL2 profile / RDF / SPARQL / SHACL / 三元组库 / JSON-LD 运行时 一个都不引入）」，并把该结论连同可核对证据一并写进 ADR（行 268 已有载体，补一句列明上述两条也在否决范围内）。"
+   },
+   {
+    "claim": "【已核实｜让方案能被建成而非自我终止】三处条款使交付物自带定时终止或使最小交付不含本体。其一：行 365 与行 402（K5）的自动下线线取滚动 30 天本层契约文件被 git 触碰的提交占比 <3.9%，而该阈值直接抄自基线；我按同口径复跑 AD-Agent：git rev-list --count HEAD = 127，git log -- docs/knowledge/ad-agent-qa/graph/schema = 5，即 3.94%，下线线设在历史值下沿，单 owner 稳态必触发（而行 48 与行 358 又把投入封顶 0.5h/周，稳态必然少改）。其二：行 328 的 1 周降级版写「只做 W1…W2 的 G3 接线不判、L5 不提、W2 之后全部不动」，与行 312 的机会成本条合起来使「时间受限＝不建本体」，全文没有一条「小预算下的最小可运行本体」路径。其三：行 21 与行 73 的 43 键口径无误，但对外自述有未登记的错值——ad_growth/mcp_catalog_meta.py:122 的 MCP resource 描述写「34 项阈值」，实际 PARAMETER_SCHEMA 43 项；行 22 只列 1394/1393/1231/996 四口径，我复跑发现第四个基数：1394 个 .nodes.json 节点之外，instances/s23-wb-growth.edges.json 内嵌 24 个 nodes 键（即 1418），若修订时沿用旧基数会再新增一处互斥计数。",
+    "consequence": "K5 会让一条健康的门禁在无人改它的月份被判「无人使用」而下线，L5 即使 W5 启用也会被关掉；1 周版等于放弃本体；计数与对外自述不统一则违背本层自己的 V5 主张（互斥取值处数 3→1）。",
+    "path": "./docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md:365（连带 :402、:328、:312、:21-22、:185-186）",
+    "recommended_edit": "行 365 该句改为：自动下线线改用使用证据而非提交 churn——过去 90 天内本层 CI 断言至少红过一次，或 registry_ref 命中数 ≥ 当前切片条目数的 50%；两者皆零 → L5 生成物下线、lint 与 W1–W3b 存量保留。提交占比（历史基线实测 5/127 = 3.94%）只作观察指标，不作下线判据。行 402 K5 末句同步引用上述判据，G6 的 0.5h/周 封顶保留。行 328 的 1 周版改为两条并列：只做 W1 全部 bug 修复（②全部＋①脚本本体与四清单基线、一次手工变异 drill）；以及最小可运行本体切片＝registry-items 22 条的 13 键形状落进 parameter_schema（字段值派生或 TODO-confirm）＋ vocabulary 快照派生脚本＋ check_registry.py 进单仓 CI 一个 step；G3 双仓接线与 L5 生成物不在 1 周版，但不影响本体存在。并在行 312 段末补一句：本项目最小交付物＝口径注册表形状＋一处 CI 断言＋一篇 ADR，W2 之后为扩展段。行 22 与行 185 的基数段补第 4 口径与对外自述错值：1394（.nodes.json 累加）／1418（含 s23-wb-growth.edges.json 内嵌 24 nodes）／1393（dist，跨分片 ad:metric:aov first-wins）／1231（INDEX:197）／996（README:8）；另 mcp_catalog_meta.py:122 的 resource 描述「34 项阈值」应改为由 len(PARAMETER_SCHEMA) 派生（属 V5 范围，建议列入 §4.2 的 MCP_STANDARD 行）。"
+   }
+  ],
+  "summary": "只读复核完成（未改任何文件）。两路审计的实测结论我逐条独立复验，绝大多数成立：AD-Agent src/ 内唯一被代码读取的 schema 文件是 terms.json（graph_query:92），rules.json 在两仓代码里零消费者，validate.py 全文不读 classes.properties 也不读 rules.json、实跑 PASS 0 errors 0 warnings 的同时 95/96 个 ad:Benchmark 违反 classes.json 声明属性，graph_query 的关系优先级表/中文标签表因缺 ad: 前缀恒不命中、props 命中 0 次，graph 目录 @context 命中 0，模式层键 id/type 与实例层 @id/@type 并存，AD-Growth decision_engine.py:13 已 import runtime_config（同文件 cfg 读取 31 处），kb_bridge.py:436-448 用 id 不用 @id、无 edges、:446 写绝对本机路径并经 :658 base64 送远端，kb_audit.py 对 @type|classes.json|relations.json 命中 0（「ontology gate」是 cards/architecture/ad-growth-v3-dual-brain-integration.md:39 与 test_step9 mock 打印串的假声明），AD-Agent/staging/ 不存在而 kb_bridge 静默回落本地 fallback，git churn 实测 5/127 = 3.94%，duckdb 实测 meta_performance_ads=0 / analyzed_ads=25 / action_logs=1（brand 5 值中 4 个是竞品）。结论：两个极端推论都不成立且都应写死为否决条款。「已有图谱=已建本体」不成立——已建的是词表层＋实例语料＋一条存在性校验，本体承诺的类型契约/属性形状/规则语义/生命周期过滤在两仓均无生效点，正式稿 §0 行 50 术语锚点与 §1.1 行 67 标题正是把这句话写进了文档并据此判「建本体是伪命题」；「必须引入 OWL/RDF/新真相源」同样不成立——零 RDF 依赖、零 SPARQL 消费者、无跨源联邦，且补字段若采「两侧存数值」或「手维护 context.json」就违反文档自己的 G2。G3/G5 的正确位置：G3 只判跨仓引用门禁是否接通（其目标物 rules.json 的 ad:rule:eq-primary 在 AD-Growth 侧唯一引用是 parameter_schema.py:418 的裸 slug 自由文本，故 G3 天然是字符串存在性检查），不得充当本体存在性否决口；G5 只判 L5 投影形态与接入口径优先级（arms 只变 preset_id 而本层不进运行时，对本体存在性零灵敏度），且语料今天不存在（25 行），V6 行 193「实验不可判 → 按 <15% 停止（K2）」会把数据缺失自动变成本体除名。产出 10 条可直接落笔的修订（含替换文本），另补 2 处审计未覆盖、文档亦缺的已核实破损：虚构的 ontology gate、kb_bridge 绝对路径泄露与 staging 黑洞；以及 1 处基数遗漏（s23-wb-growth.edges.json 内嵌 24 个 nodes，即 1418 第四口径）与 1 处对外自述错值（mcp_catalog_meta.py:122 写 34 项阈值 vs 实际 43）。未采纳：审计 A 建议的 graph/schema/context.json 手维护 @context 与 AD-Agent 侧阈值数值化（属新制品/新真相源方向，改为派生＋单点权威）。"
+ }
+}
