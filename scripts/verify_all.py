@@ -28,6 +28,12 @@ BIN_ONTOKIT = REPO_ROOT / "bin" / "ontokit"
 DOMAINS_ROOT = REPO_ROOT / "domains"
 PORTFOLIO_MATRIX_PATH = DOMAINS_ROOT / "PORTFOLIO_MATRIX.md"
 WORKBENCH_BUNDLE_PATH = REPO_ROOT / "artifacts" / "workbench" / "workbench-bundle.json"
+SOUL_BRIDGE_DIR = REPO_ROOT / "artifacts" / "soul_bridge"
+EXPECTED_SOUL_BRIDGE_FILES = (
+    "sage-store-semantic-packs.json",
+    "sage-app-seller-cards.json",
+    "soul-contracts-pin.fragment.json",
+)
 EXPECTED_DIST_FILES = ("ontology.lock.json", "contracts.py", "mcp_resources.json", "DICTIONARY.md")
 PROJECTIONS = ("guest_public", "bot_prompt", "mcp_compact")
 
@@ -314,7 +320,34 @@ def _gate_2_compile_zero_drift(domains: list[Path], sage_hub: Path | None) -> st
         else:
             bundle_note = _verify_workbench_bundle_offline(repo_bundle_bytes, domains)
 
-    return f"{len(domains)} domains x 4 artifacts ({checked_artifacts} files) byte-identical + {matrix_note} + {bundle_note}"
+        # Verify Soul Bridge 3 deterministic artifacts byte-for-byte in BOTH live and offline modes.
+        if not SOUL_BRIDGE_DIR.is_dir():
+            raise GateFailure("artifacts/soul_bridge/ directory is missing")
+        tmp_sb = tmp_root / "soul_bridge"
+        sb_cmd = [
+            sys.executable,
+            "-I",
+            str(BIN_ONTOKIT),
+            "export-soul-bridge",
+            "--domains-dir",
+            "domains",
+            "--out-dir",
+            str(tmp_sb),
+        ]
+        proc_sb = _run_cmd(sb_cmd, env=_base_env(sage_hub))
+        if proc_sb.returncode != 0:
+            raise GateFailure(f"export-soul-bridge failed:\n{proc_sb.stdout}{proc_sb.stderr}")
+        for sb_name in EXPECTED_SOUL_BRIDGE_FILES:
+            repo_sb_file = SOUL_BRIDGE_DIR / sb_name
+            if not repo_sb_file.is_file():
+                raise GateFailure(f"artifacts/soul_bridge/{sb_name} is missing")
+            if (tmp_sb / sb_name).read_bytes() != repo_sb_file.read_bytes():
+                raise GateFailure(
+                    f"K4 DRIFT DETECTED: artifacts/soul_bridge/{sb_name} differs byte-for-byte from fresh export"
+                )
+        sb_note = f"soul_bridge ({len(EXPECTED_SOUL_BRIDGE_FILES)} files) byte-identical"
+
+    return f"{len(domains)} domains x 4 artifacts ({checked_artifacts} files) byte-identical + {matrix_note} + {bundle_note} + {sb_note}"
 
 
 def _gate_3_portfolio_federation(sage_hub: Path | None) -> str:

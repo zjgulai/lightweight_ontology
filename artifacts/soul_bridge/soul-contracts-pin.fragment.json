@@ -1,0 +1,54 @@
+{
+  "bridge_status": "L2 标准桥接产物 · 待下游双产品按发版列车消费",
+  "consumer_verify_commands": [
+    "python3 -I ./bin/ontokit export-soul-bridge --domains-dir domains --out-dir artifacts/soul_bridge",
+    "env -u SAGE_HUB python3 -I scripts/verify_all.py --require-web"
+  ],
+  "contracts": [
+    {
+      "contract_version": "1.0",
+      "file": "schemas/sage-l2-semantic-pack-v1.schema.json",
+      "kind": "schema",
+      "sha256": "c9cc5f245143bbe0180207184197ee70e22bf2d25e471521b0af9d6601a9ffec"
+    },
+    {
+      "contract_version": "1.0",
+      "file": "artifacts/soul_bridge/sage-store-semantic-packs.json",
+      "kind": "store-packs",
+      "sha256": "d48021e4eb62e33ea2b063e8d4b3bbb34d1a16fb843ede8f2ab19d53faeeff5f"
+    },
+    {
+      "contract_version": "1.0",
+      "file": "artifacts/soul_bridge/sage-app-seller-cards.json",
+      "kind": "seller-cards",
+      "sha256": "cd01eee555867a9ccd19b521064b25b6f802b634c92bc92c71d5c6d0533d0df5"
+    },
+    {
+      "contract_version": "ontokit.lock/v1",
+      "file": "domains/ad_performance_attribution/dist/ontology.lock.json",
+      "kind": "domain-lock",
+      "sha256": "52306668cbe57f35be744f5857e72adae20459b9b464e72e3bf63ed7d13f04c6"
+    },
+    {
+      "contract_version": "ontokit.lock/v1",
+      "file": "domains/affiliate_brand_guard/dist/ontology.lock.json",
+      "kind": "domain-lock",
+      "sha256": "794e006aa95e394cdfc3a530804dc9c4b4555561f8674d61eb29997eb52d34c1"
+    },
+    {
+      "contract_version": "ontokit.lock/v1",
+      "file": "domains/compliance_sku_qualification/dist/ontology.lock.json",
+      "kind": "domain-lock",
+      "sha256": "40940278c6dff40e0391310c1e181909f0be91e1de32493860957e08c94d6061"
+    },
+    {
+      "contract_version": "ontokit.lock/v1",
+      "file": "domains/omnichannel_margin_inventory/dist/ontology.lock.json",
+      "kind": "domain-lock",
+      "sha256": "971215a1db84a9e648a77b41b5f4097fc0404e96ecdb8491aec3355e827c4b5c"
+    }
+  ],
+  "fragment_id": "ontokit-l2-semantic-bridge-v1",
+  "generated_asof": "2026-12-19",
+  "pin_format": "sage-contracts-pin-v1"
+}

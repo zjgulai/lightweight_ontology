@@ -1,0 +1,217 @@
+{
+  "artifact_kind": "sage-store-semantic-packs-v1",
+  "bridge_status": "L2 标准桥接产物 · 待下游双产品按发版列车消费",
+  "contract_version": "1.0",
+  "pack_count": 4,
+  "packs": [
+    {
+      "bound_seat_ids": [
+        "MGT-002",
+        "AGT-032",
+        "AGT-035",
+        "AGT-041",
+        "AGT-045",
+        "AGT-005"
+      ],
+      "bridge_status": "L2 标准桥接产物 · 待下游双产品按发版列车消费",
+      "business_pain_solved": "解决「财务算 M9 目标转化成本 $67.50、投放算 $103.50（差 53.33%）」以及运营输错新品编码时旧脚本静默套用爆款 M5 预算烧钱的痛点。",
+      "deterministic_calculators": [
+        "gross_margin_breakeven_roas"
+      ],
+      "governed_rule_count": 82,
+      "pack_id": "pack_ad_roas_budget_guard",
+      "risk_prevented_summary": "广告建计划前强制白名单校验、未签字争议草稿 100% 隔离不喂给客服/飞书机器人、ROAS 绿线与日预算统一防绕过。",
+      "rule_breakdown": {
+        "action_gates": 4,
+        "calibers": 27,
+        "crosswalks": 25,
+        "entities": 7,
+        "forbidden_bypasses": 5,
+        "policies": 14
+      },
+      "sanbao_buckets": [
+        "知识中心",
+        "工作流",
+        "自动化"
+      ],
+      "slug": "ad-roas-budget-guard",
+      "soul_audit_gaps_closed": [
+        "D-22",
+        "D-54",
+        "D06-01",
+        "D06-02",
+        "D06-03",
+        "D07-04",
+        "W-6.1-01"
+      ],
+      "source_domain_id": "ad_performance_attribution",
+      "store_gate4_proof": {
+        "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
+        "evidence_upper_bound": "M2 供给就绪离线确定性验证（不代表企业生产环境已自动授权）",
+        "gate_name": "Gate 4: 独立复验与确定性工具核验硬门",
+        "mutation_capture_ratio": "6/6",
+        "review_surface": "/internal/store-official/",
+        "three_power_separation": "producer != verifier != publisher",
+        "zero_shared_kernel_verified": true
+      },
+      "subtitle": "防止 AI 混用财务/投放双公式、拦截输错 SKU 套用爆款预算与未签字草稿泄密",
+      "title": "跨境广告双口径对账与预算止血风控包"
+    },
+    {
+      "bound_seat_ids": [
+        "MGT-002",
+        "AGT-033",
+        "AGT-029",
+        "AGT-043",
+        "AGT-005"
+      ],
+      "bridge_status": "L2 标准桥接产物 · 待下游双产品按发版列车消费",
+      "business_pain_solved": "解决 ShareASale/Impact/Awin 等 9 国多联盟渠道偷偷竞价品牌词劫持自然流量、以及优惠券插件抢单虚领高额佣金的痛点。",
+      "deterministic_calculators": [
+        "gross_margin_breakeven_roas",
+        "listing_compliance_threshold"
+      ],
+      "governed_rule_count": 31,
+      "pack_id": "pack_affiliate_brand_bidding_guard",
+      "risk_prevented_summary": "自动区分官方授权媒体白名单与恶意劫持链接，拦截内网探测风险，对违规联盟佣金自动生成可审计拒付证据链。",
+      "rule_breakdown": {
+        "action_gates": 3,
+        "calibers": 5,
+        "crosswalks": 8,
+        "entities": 5,
+        "forbidden_bypasses": 3,
+        "policies": 7
+      },
+      "sanbao_buckets": [
+        "知识中心",
+        "工作流"
+      ],
+      "slug": "affiliate-brand-bidding-guard",
+      "soul_audit_gaps_closed": [
+        "D-22",
+        "D06-01",
+        "D06-03",
+        "D07-05"
+      ],
+      "source_domain_id": "affiliate_brand_guard",
+      "store_gate4_proof": {
+        "bundle_sha256": "83380fa29a66019069d34a40513cfc779c24397b5f129b7b5e3ccb403037c4cf",
+        "evidence_upper_bound": "M2 供给就绪离线确定性验证（不代表企业生产环境已自动授权）",
+        "gate_name": "Gate 4: 独立复验与确定性工具核验硬门",
+        "mutation_capture_ratio": "6/6",
+        "review_surface": "/internal/store-official/",
+        "three_power_separation": "producer != verifier != publisher",
+        "zero_shared_kernel_verified": true
+      },
+      "subtitle": "统一多国联盟归因口径、排己白名单防误杀与恶意劫持一键拒付取证",
+      "title": "9 国多联盟品牌词防劫持与拒付取证包"
+    },
+    {
+      "bound_seat_ids": [
+        "MGT-003",
+        "AGT-044",
+        "AGT-028",
+        "AGT-030",
+        "AGT-027",
+        "AGT-005"
+      ],
+      "bridge_status": "L2 标准桥接产物 · 待下游双产品按发版列车消费",
+      "business_pain_solved": "解决大模型写 Listing 或广告文案时随手写出「prevent SIDS」等婴幼儿医疗宣称导致 Amazon 封店下架，以及电池续航/吸力参数乱编引发高退货的痛点。",
+      "deterministic_calculators": [
+        "listing_compliance_threshold"
+      ],
+      "governed_rule_count": 29,
+      "pack_id": "pack_medical_claim_sku_spec_lock",
+      "risk_prevented_summary": "外部合规红线实行一票否决（不可豁免），所有主图尺寸、文字留白与 SKU 硬件规格须经确定性核验方可外发。",
+      "rule_breakdown": {
+        "action_gates": 3,
+        "calibers": 5,
+        "crosswalks": 6,
+        "entities": 5,
+        "forbidden_bypasses": 3,
+        "policies": 7
+      },
+      "sanbao_buckets": [
+        "知识中心",
+        "工作流"
+      ],
+      "slug": "medical-claim-sku-spec-lock",
+      "soul_audit_gaps_closed": [
+        "D-46",
+        "D-47",
+        "D07-01",
+        "D07-05",
+        "D04-05"
+      ],
+      "source_domain_id": "compliance_sku_qualification",
+      "store_gate4_proof": {
+        "bundle_sha256": "42bd648affac604b02fb20961060f3019cdc4311fa357283fa3b2d085f40d3c7",
+        "evidence_upper_bound": "M2 供给就绪离线确定性验证（不代表企业生产环境已自动授权）",
+        "gate_name": "Gate 4: 独立复验与确定性工具核验硬门",
+        "mutation_capture_ratio": "6/6",
+        "review_surface": "/internal/store-official/",
+        "three_power_separation": "producer != verifier != publisher",
+        "zero_shared_kernel_verified": true
+      },
+      "subtitle": "硬拦截 FDA/CE 医疗禁词与多语种违规卖点，锁死商品硬件真实参数防 AI 编造",
+      "title": "欧美母婴医疗宣称禁词与 SKU 参数合规包"
+    },
+    {
+      "bound_seat_ids": [
+        "MGT-001",
+        "AGT-041",
+        "AGT-042",
+        "AGT-026",
+        "AGT-016",
+        "AGT-017",
+        "AGT-040",
+        "AGT-005"
+      ],
+      "bridge_status": "L2 标准桥接产物 · 待下游双产品按发版列车消费",
+      "business_pain_solved": "解决德国等欧盟站点误把含 19% 增值税的毛营收当净收入算利润导致卖一单亏一单，以及爆款断货前仍在盲目砸钱引流的痛点。",
+      "deterministic_calculators": [
+        "gross_margin_breakeven_roas",
+        "first_leg_dimensional_freight",
+        "tiered_1688_procurement_quote"
+      ],
+      "governed_rule_count": 31,
+      "pack_id": "pack_eu_vat_margin_inventory_switch",
+      "risk_prevented_summary": "统一扣税后净贡献率 >= 20.00% 底线与可售库存水位 < 90.00% 切款导流阈值，缺失税率或头程运费时拒绝心算估算。",
+      "rule_breakdown": {
+        "action_gates": 3,
+        "calibers": 6,
+        "crosswalks": 6,
+        "entities": 5,
+        "forbidden_bypasses": 4,
+        "policies": 7
+      },
+      "sanbao_buckets": [
+        "知识中心",
+        "工作流",
+        "自动化"
+      ],
+      "slug": "eu-vat-margin-inventory-switch",
+      "soul_audit_gaps_closed": [
+        "D-22",
+        "D-24",
+        "D06-02",
+        "D06-03",
+        "D07-02"
+      ],
+      "source_domain_id": "omnichannel_margin_inventory",
+      "store_gate4_proof": {
+        "bundle_sha256": "c5260c992c15f4e0fbf2f7e7ab5a3ce7c964e1587b0735b51e120c470be1b249",
+        "evidence_upper_bound": "M2 供给就绪离线确定性验证（不代表企业生产环境已自动授权）",
+        "gate_name": "Gate 4: 独立复验与确定性工具核验硬门",
+        "mutation_capture_ratio": "6/6",
+        "review_surface": "/internal/store-official/",
+        "three_power_separation": "producer != verifier != publisher",
+        "zero_shared_kernel_verified": true
+      },
+      "subtitle": "自动剥离多国增值税核算真实净贡献率底线，库存告急前触发跨渠道切款导流",
+      "title": "欧盟 19% VAT 税后净贡献与低库存切款包"
+    }
+  ],
+  "soul_baseline_ref": "Sage-Native-soul@73ff7e1 (D-01~D-86 · 18 contracts pin)",
+  "total_governed_rules": 173
+}

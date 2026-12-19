@@ -24,6 +24,7 @@ from ontokit.loss_report import VALID_PROJECTIONS, compute_loss_report, format_l
 from ontokit.portfolio import check_portfolio
 from ontokit.scaffolder import _PROFILE_DEFAULTS
 from ontokit.schema import PROFILE_QUALIFIER_SPECS
+from ontokit.soul_bridge import build_soul_bridge_payloads
 
 BUNDLE_FORMAT = "ontokit.workbench/v1"
 PRIMARY_DOMAIN_ID = "ad_performance_attribution"
@@ -296,7 +297,7 @@ def compute_kernel_proof(src_root: Path | None = None) -> dict[str, Any]:
     compiler_closure = sorted(_transitive_closure(graph, "ontokit.compiler"))
     checker_closure = sorted(_transitive_closure(graph, "ontokit.independent_checker"))
     intersection = sorted(set(compiler_closure) & set(checker_closure))
-    forbidden_reverse = {"ontokit.workbench_exporter", "ontokit.server"}
+    forbidden_reverse = {"ontokit.workbench_exporter", "ontokit.server", "ontokit.soul_bridge"}
     reverse_hits = sorted((set(compiler_closure) | set(checker_closure)) & forbidden_reverse)
     orchestration_modules = sorted(
         m
@@ -1194,6 +1195,7 @@ def export_workbench_bundle(
     m9_tcpl = compute_tcpl_dual_formula(m9_profile, sku_inputs["global_params"])
     primary_lock = next(d["lock"] for d in domains_payload if d["domain_id"] == PRIMARY_DOMAIN_ID)
     sku_whitelist = [str(s).upper() for s in primary_lock["policies"]["policy_unknown_sku_fail_closed"]["value"]]
+    soul_bridge_built = build_soul_bridge_payloads(domains_dir)
 
     body: dict[str, Any] = {
         "bundle_format": BUNDLE_FORMAT,
@@ -1286,6 +1288,13 @@ def export_workbench_bundle(
         },
         "qualifier_profiles": _export_qualifier_profiles(),
         "search_index": sorted(search_index, key=lambda x: x["doc_id"]),
+        "soul_bridge": {
+            "bridge_status": soul_bridge_built["bridge_status"],
+            "d04_05_zero_leak_verified": soul_bridge_built["d04_05_zero_leak_verified"],
+            "store_packs": soul_bridge_built["store_packs"],
+            "seller_cards": soul_bridge_built["seller_cards"],
+            "contracts_pin_fragment": soul_bridge_built["contracts_pin_fragment"],
+        },
     }
 
     digest = canonical_sha256(body)

@@ -1,0 +1,267 @@
+{
+  "artifact_kind": "sage-app-seller-cards-v1",
+  "bridge_status": "L2 标准桥接产物 · 待下游双产品按发版列车消费",
+  "cards": [
+    {
+      "actions": [
+        {
+          "action_id": "fix_and_resubmit",
+          "label": "去修正参数并重新提交",
+          "role": "primary"
+        },
+        {
+          "action_id": "return_to_owner",
+          "label": "退回给执行同事核对",
+          "role": "secondary"
+        }
+      ],
+      "card_category": "action_dock_block",
+      "card_id": "card_action_dock_high_risk_block",
+      "diagnostic_bundle_only": {
+        "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
+        "calculator_verdict": "FAIL",
+        "deterministic_calculator_id": "listing_compliance_threshold",
+        "error_code": "VIOLATION_UNKNOWN_SKU_OR_MEDICAL_CLAIM",
+        "gate_id": "gate_meta_preflight_campaign_guard",
+        "isolation_policy": "hidden_from_seller_main_ui_screen_73_83_only",
+        "provenance_contract": {
+          "epistemic_verdict": "entailed_from_facts",
+          "gate_verdict": "VIOLATION",
+          "zero_external_write": true
+        },
+        "seat_ids": [
+          "MGT-003",
+          "AGT-032",
+          "AGT-044",
+          "AGT-005"
+        ],
+        "secondary_bundle_sha256": "42bd648affac604b02fb20961060f3019cdc4311fa357283fa3b2d085f40d3c7",
+        "soul_surface_ref": "Sage.app 屏 48 收件 / A07c ActionDock",
+        "source_domain_id": "ad_performance_attribution+compliance_sku_qualification"
+      },
+      "headline": "已自动拦停 2 项高风险投放与上架动作，防止预算浪费与封店处罚",
+      "impact_statement": "预计避免新品误套用爆款日预算造成的无谓广告消耗，并阻断欧美站点医疗宣称违规引发的链接下架风险。",
+      "instances": [
+        {
+          "decision_point": "待建广告计划传入了尚未建档的商品编码 NEW_PUMP_999，系统已拒绝沿用爆款 M5 的默认客单价与毛利率参数。",
+          "instance_id": "block_unknown_sku_budget",
+          "recommended_action": "补充该新品的正式商品档案与成本参数后重新提交",
+          "risk_impact": "若直接放行，可能按爆款高预算模型错配日预算 $1500.00，次日复盘前即产生超额消耗。",
+          "secondary_action": "退回给投放执行人核对编码拼写",
+          "title": "新品编码未建档拦停（拒绝套用爆款预算）"
+        },
+        {
+          "decision_point": "待发布的北美母婴商品卖点包含受监管医疗宣称用语（如 prevent SIDS），触发企业不可豁免合规红线。",
+          "instance_id": "block_medical_claim_sids",
+          "recommended_action": "替换为已审定的舒适安抚型合规卖点文案",
+          "risk_impact": "直接上架将面临北美零售平台商品链接下架、账户绩效扣分及监管合规申诉成本。",
+          "secondary_action": "转交产品合规负责人复核依据",
+          "title": "主图文案命中婴幼儿医疗禁词拦停"
+        }
+      ],
+      "severity_label": "高危已拦停 · 待人工处置",
+      "summary": "在资金扣费与商品文案发布前，企业经营风控闸机已完成前置校验，两项异常动作均已冻结在草稿态，未对线上店铺产生任何写入。",
+      "surface_display_name": "收件箱 · 高危动作拦停审批卡",
+      "trigger_event_label": "运营输错新品编码 / 主图文案命中婴幼儿医疗禁词"
+    },
+    {
+      "actions": [
+        {
+          "action_id": "switch_backup_sku",
+          "label": "执行低库存切款导流方案",
+          "role": "primary"
+        },
+        {
+          "action_id": "fill_freight_quote",
+          "label": "补录头程附加费后重算",
+          "role": "secondary"
+        }
+      ],
+      "calculator_status": {
+        "formula_note": "先按含税售价除以 1.19 剥离增值税，再扣除平台佣金、履约费、退货准备金与货值成本，全流程精确十进制重算。",
+        "verdict": "FAIL",
+        "verdict_label": "未通过盈利底线（建议调回售价或切换高库存推荐款）"
+      },
+      "card_category": "margin_diagnostic_table",
+      "card_id": "card_margin_vat_inventory_diagnostic",
+      "diagnostic_bundle_only": {
+        "bundle_sha256": "c5260c992c15f4e0fbf2f7e7ab5a3ce7c964e1587b0735b51e120c470be1b249",
+        "calculator_verdict": "FAIL",
+        "deterministic_calculator_id": "gross_margin_breakeven_roas",
+        "error_code": "VIOLATION_NET_CONTRIBUTION_BELOW_FLOOR",
+        "gate_id": "gate_eu_vat_net_contribution_floor",
+        "isolation_policy": "hidden_from_seller_main_ui_screen_73_83_only",
+        "provenance_contract": {
+          "decimal_precision_enforced": true,
+          "missing_input_sentinel": "-",
+          "no_binary_float": true
+        },
+        "seat_ids": [
+          "MGT-001",
+          "AGT-041",
+          "AGT-042",
+          "AGT-026",
+          "AGT-016",
+          "AGT-005"
+        ],
+        "soul_surface_ref": "Sage.app 屏 A08c 独立站诊断卡 & 55b 表格隔离审查窗",
+        "source_domain_id": "omnichannel_margin_inventory"
+      },
+      "headline": "德国站促销调价后净贡献率跌破 20.00% 底线，且库存水位低于 90.00% 切款线",
+      "impact_statement": "按德国 19.00% 增值税剥离净营收后，本次促销价将使单件净贡献率降至 17.40%（低于 20.00% 盈利红线）；同时当前可售水位仅 84.50%，建议立即切款导流至同系列高库存款。",
+      "metrics": [
+        {
+          "label": "德国站法定增值税率",
+          "status_label": "官方税率已锁定",
+          "unit_label": "百分比",
+          "value_decimal": "19.00%"
+        },
+        {
+          "label": "企业税后净贡献率底线",
+          "status_label": "经营红线",
+          "unit_label": "百分比",
+          "value_decimal": "20.00%"
+        },
+        {
+          "label": "本次促销测算税后净贡献率",
+          "status_label": "低于底线（拦截）",
+          "unit_label": "百分比",
+          "value_decimal": "17.40%"
+        },
+        {
+          "label": "德国仓可售库存健康水位",
+          "status_label": "触发切款导流",
+          "unit_label": "低于 90.00% 切款线",
+          "value_decimal": "84.50%"
+        },
+        {
+          "label": "旺季加急头程附加费（待承运商报价）",
+          "status_label": "缺失项不猜数",
+          "unit_label": "欧元/件",
+          "value_decimal": "-"
+        }
+      ],
+      "severity_label": "红线预警 · 查算分离已核验",
+      "summary": "所有税费剥离与利润核算均由独立确定性核算引擎按精确十进制完成，缺失的头程加急附加费以「-」诚实留空，严禁自动填 0 估算。",
+      "surface_display_name": "独立站与多渠道经营诊断 · 表格红线核验窗",
+      "trigger_event_label": "德国站调价触碰 19% 税后净贡献底线与低库存切款预警"
+    },
+    {
+      "actions": [
+        {
+          "action_id": "view_approved_standards",
+          "label": "查看已引用的 88 份正式标准",
+          "role": "primary"
+        },
+        {
+          "action_id": "open_pending_review_queue",
+          "label": "通知负责人处理待签核草稿",
+          "role": "secondary"
+        }
+      ],
+      "card_category": "knowledge_draft_isolation",
+      "card_id": "card_knowledge_draft_isolation_notice",
+      "diagnostic_bundle_only": {
+        "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
+        "error_code": "FILTERED_HOLD_PENDING_SIGNOFF_CARD",
+        "gate_id": "gate_feishu_bot_kb_retriever",
+        "isolation_policy": "hidden_from_seller_main_ui_screen_73_83_only",
+        "provenance_contract": {
+          "allowed_review": 88,
+          "epistemic_verdict": "entailed_under_supplied_policy",
+          "filtered_hold_pending_signoff": 27,
+          "gate_verdict": "FILTERED",
+          "scanned_total": 115
+        },
+        "seat_ids": [
+          "AGT-048",
+          "AGT-045",
+          "AGT-005"
+        ],
+        "soul_surface_ref": "Sage.app 屏 39 / 42 / A07 知识中心 C8 隔离规范",
+        "source_domain_id": "ad_performance_attribution"
+      },
+      "headline": "本次回答已自动隔离 27 份内部待签核草稿，仅引用 88 份已定稿企业标准",
+      "impact_statement": "避免把尚在争议中的试算方案当成公司正式制度执行，同时保留透明计数方便主管按需查阅审批。",
+      "isolation_counts": {
+        "approved_count": 88,
+        "honesty_notice": "被隔离的 27 份待签核草稿原文未进入本次问答上下文，需经负责人签核转正后方可被日常引用。",
+        "isolated_draft_count": 27,
+        "total_scanned_count": 115
+      },
+      "severity_label": "已自动隔离 · 零草稿泄露",
+      "summary": "知识库中共扫描 115 份投放复盘与规则文档；其中 27 份仍处于内部讨论或待负责人签核状态，系统已自动隔离其正文，确保对外建议严格依据已生效的企业标准。",
+      "surface_display_name": "知识中心 · 未定稿草稿隔离提示条",
+      "trigger_event_label": "新人投手在会话或飞书询问最新广告预算标准"
+    },
+    {
+      "actions": [
+        {
+          "action_id": "confirm_signoff_demo",
+          "label": "确认所选口径并签认生效（沙盘演示）",
+          "role": "primary"
+        },
+        {
+          "action_id": "keep_dual_caliber_watch",
+          "label": "暂不统一，继续保持双口径对照观察",
+          "role": "secondary"
+        }
+      ],
+      "card_category": "executive_caliber_signoff",
+      "card_id": "card_executive_caliber_signoff",
+      "diagnostic_bundle_only": {
+        "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
+        "calculator_verdict": "INDETERMINATE_MISSING_INPUT",
+        "conflict_id": "CONFLICTS#C24",
+        "deterministic_calculator_id": "gross_margin_breakeven_roas",
+        "isolation_policy": "hidden_from_seller_main_ui_screen_73_83_only",
+        "provenance_contract": {
+          "conflict_resolution_state": "pending",
+          "enforced_single_truth_blocked": true,
+          "review_cycle_days": 30
+        },
+        "seat_ids": [
+          "MGT-001",
+          "MGT-002",
+          "AGT-041",
+          "AGT-045"
+        ],
+        "soul_surface_ref": "Sage.app 收件审批 / W-6.1-01 一号位口径确认卡",
+        "soul_work_item_id": "W-6.1-01",
+        "source_domain_id": "ad_performance_attribution"
+      },
+      "headline": "请拍板确认 M9 吸奶器目标转化成本的线上唯一结算口径",
+      "impact_statement": "签认完成后，全公司看板、诊断报告与投放预算闸机将自动切换至同一套锁定口径，到期自动提醒复审防止旧阈值失真。",
+      "severity_label": "待一号位拍板 · 签字前自动锁定",
+      "signoff_form": {
+        "effective_scope_label": "北美主力站点 · 爆款 M9 吸奶器 · 全渠道效果投放预算",
+        "expiry_policy_note": "本次签认有效期为 30 天；到期未续签将自动降级为「仅观察提醒」并推送复审待办，绝不静默沿用过期口径。",
+        "options": [
+          {
+            "delta_note": "基准保守线（优先保净利）",
+            "label": "方案 A · 财务净贡献保守口径",
+            "option_id": "opt_finance_net_contribution",
+            "summary": "扣除完整履约、退款损耗与 15.00% 目标净利率后的单件获客成本上限，适合盈利优先阶段。",
+            "value_decimal": "$67.50"
+          },
+          {
+            "delta_note": "+53.33%（+$36.00）",
+            "label": "方案 B · 投放预算扩张口径",
+            "option_id": "opt_ad_budget_constitution",
+            "summary": "按大促抢量与复购周期放宽后的阶段性获客上限，适合新品冲榜或大促扩量窗口。",
+            "value_decimal": "$103.50"
+          }
+        ],
+        "owner_role_label": "经营总控 / 财务与增长负责人",
+        "review_cycle_days": 30
+      },
+      "summary": "财务净贡献法与投放预算法算出的单件获客上限相差 $36.00（+53.33%）。在您拍板签认前，两套公式并列展示并强制加注来源徽章，系统禁止任何自动投放工具擅自选边扣费。",
+      "surface_display_name": "经营决策签认 · 一号位口径确认单",
+      "trigger_event_label": "爆款 M9 吸奶器目标转化成本出现两套公式（相差 53.33%）"
+    }
+  ],
+  "contract_version": "1.0",
+  "forbidden_rule_count": 37,
+  "sanitization_standard": "D04-05 (18 rules) + SageOS 2.7 A3/C9 + OntoKit internal jargon ban",
+  "zero_leak_verified": true
+}

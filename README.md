@@ -14,8 +14,10 @@
   - 精确落位 **L2 企业经营语义底座** 并横切 **D07 独立复核红线门**，直接填补 `D-22/D-54`（`D06-01~03` 运行时语义校验 `GAP`）、`W-6.1-01` 口径确认卡与 `D-46/D-47` 红线门禁缺口，并与 `D-68 contracts-pin.json` 保持 JSON Schema 2020-12 + SHA-256 锁同构；
   - 向上退居幕后赋能 **`Sage.app`**（严守 `D04-05` 零工程黑话，驱动收件审批卡与知识隔离），向供给侧对接 **`Sage Store`** 三权分离 **Gate 4** 准入验真与四大跨境确定性核算器。
 - **立刻体验与拿去汇报**：
-  - **在线可视化工作台（默认「业务与管理视角」+ 3 场事故试玩 + 4 步新手导览）**：<https://zjgulai.github.io/lightweight_ontology/>
+  - **在线可视化工作台（默认「业务与管理视角」+ 3 场事故试玩 + 4 步新手导览 + `Sage.app` / `Sage Store` 终态预览舱）**：<https://zjgulai.github.io/lightweight_ontology/>
+  - **管理层 5 页 PPT 汇报蓝图与 5 分钟路演作战卡**：[`docs/workflows/leadership-5-slide-deck-and-demo-script.md`](docs/workflows/leadership-5-slide-deck-and-demo-script.md)
   - **高管汇报话术与零基础白话操作手册**：[`docs/workflows/executive-pitch-and-beginner-guide.md`](docs/workflows/executive-pitch-and-beginner-guide.md)
+  - **灵魂仓 `Sage-Native-soul` L2 正式集成 ADR**：[`docs/architecture/sage-native-soul-integration-adr.md`](docs/architecture/sage-native-soul-integration-adr.md)
 
 > 从单一广告投放调研案例演进为可直接运行的零信任语义契约工程：把企业既有的「知识大脑」（`AD-Agent`：词表 / 图谱 / 冲突裁决台账）与「决策引擎」（`AD-Growth`：口径注册表 / 60 个 MCP 工具）收敛为一层**可单向编译、可零依赖消费、可独立校验、可变异自证、可无损回退**的可执行轻量级本体。全仓严格保留 `[事实]` / `[推断]` / `[待核实]` 证据分级与 `SAGE_HUB` 跨仓脱敏纪律。
 
@@ -129,11 +131,11 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 ### 5.1 微内核、Schema、工作台与自动化总控门禁
 | 路径 | 说明 |
 |---|---|
-| [`pyproject.toml`](pyproject.toml) · [`bin/ontokit`](bin/ontokit) | Python 包配置与免安装隔离执行入口（支持 `python3 -I ./bin/ontokit`，9 大子命令统一 `0/1/2` 退出码） |
-| [`schemas/ontokit-domain-v1.schema.json`](schemas/ontokit-domain-v1.schema.json) | Draft 2020-12 五元组领域契约 JSON Schema（编译核与独立校验核唯一共享的静态数据规范） |
-| [`src/ontokit/`](src/ontokit/) | 微内核源码：`schema.py` + `compiler.py`（编译核）、`ast_probes.py` + `independent_checker.py`（零共享校验核）、`mutate_runner.py`、`portfolio.py`、`blast_radius.py`、`loss_report.py`、`scaffolder.py`、`workbench_exporter.py`、`server.py`、`cli.py` |
-| [`web/`](web/) | **OntoKit Studio 前端工作台**：Vite + React + TS + Tailwind + Lucide + Vitest、静态工艺门禁 `lint:craft`、浏览器 `Web Crypto SHA-256` 同构微内核与四态双擎运行时客户端 |
-| [`artifacts/workbench/workbench-bundle.json`](artifacts/workbench/workbench-bundle.json) | `ontokit export-workbench` 确定性导出的工作台单文件快照（`ontokit.workbench/v1`，零本机路径泄漏） |
+| [`pyproject.toml`](pyproject.toml) · [`bin/ontokit`](bin/ontokit) | Python 包配置与免安装隔离执行入口（支持 `python3 -I ./bin/ontokit`，10 大子命令含 `export-soul-bridge`，统一 `0/1/2` 退出码） |
+| [`schemas/ontokit-domain-v1.schema.json`](schemas/ontokit-domain-v1.schema.json) · [`schemas/sage-l2-semantic-pack-v1.schema.json`](schemas/sage-l2-semantic-pack-v1.schema.json) | Draft 2020-12 五元组领域契约 Schema 与面向灵魂仓 `D-68` / `Sage Store` / `Sage.app` 的 L2 语义桥接契约 Schema |
+| [`src/ontokit/`](src/ontokit/) | 微内核源码：`schema.py` + `compiler.py`（编译核）、`ast_probes.py` + `independent_checker.py`（零共享校验核）、`mutate_runner.py`、`portfolio.py`、`blast_radius.py`、`loss_report.py`、`scaffolder.py`、`soul_bridge.py`、`workbench_exporter.py`、`server.py`、`cli.py` |
+| [`web/`](web/) | **OntoKit Studio 2.0 前端工作台**：双受众语言引擎、3 场真钱救援首屏、`Sage.app` 零黑话预览与 `Sage Store` 4 款货架、4 步新手导览、静态工艺门禁 `lint:craft` 与浏览器 `Web Crypto SHA-256` 同构核 |
+| [`artifacts/workbench/workbench-bundle.json`](artifacts/workbench/workbench-bundle.json) · [`artifacts/soul_bridge/`](artifacts/soul_bridge/) | 确定性工作台单文件快照（含 `soul_bridge`）与灵魂仓三份标准桥接工件（`sage-store-semantic-packs.json`、`sage-app-seller-cards.json`、`soul-contracts-pin.fragment.json`） |
 | [`Dockerfile`](Dockerfile) · [`docker-compose.yml`](docker-compose.yml) · [`docs/workflows/deployment-tencent-and-pages.md`](docs/workflows/deployment-tencent-and-pages.md) | 腾讯云两阶段生产容器编排、可选宿主机只读 `SAGE_HUB` 挂载方案与双端部署运维 SOP |
 | [`tests/`](tests/) | 零代码共享 AST 传递闭包断言、确定性编译、纯标准库契约验签、跨仓探针、四大业务域与工作台后端端到端单测（30 项全绿） |
 | [`scripts/verify_all.py`](scripts/verify_all.py) · [`.github/workflows/ontokit-ci.yml`](.github/workflows/ontokit-ci.yml) · [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) | 单仓离线 / 双仓实盘双模 **8 道硬门禁（Gate 1–8）** 总控脚本、Python 3.12 + Node 22 CI 与 GitHub Pages 自动发布流水线 |
@@ -151,6 +153,7 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 ### 5.3 跨场景 SOP、30 分钟接入作战手册与历史起步模板
 | 路径 | 说明 |
 |---|---|
+| [`docs/workflows/leadership-5-slide-deck-and-demo-script.md`](docs/workflows/leadership-5-slide-deck-and-demo-script.md) | **《管理层 5 页 PPT 汇报蓝图与 5 分钟路演作战卡》**：5 页逐页标题/金句/真数据/配图与逐字口播 + 3 个尖锐 Q&A + 3 分钟点击清单 |
 | [`docs/workflows/executive-pitch-and-beginner-guide.md`](docs/workflows/executive-pitch-and-beginner-guide.md) | **《零基础白话解读、领导汇报话术与灵魂仓生态卡位手册》**：1 分钟大白话破题、三笔商业大账 + 高管 5 问 5 答、三角色操作手册与 `Sage-Native-soul` L2 卡位图 |
 | [`docs/workflows/domain-onboarding-playbook.md`](docs/workflows/domain-onboarding-playbook.md) | **《30 分钟新业务场景复制与 Agent 接线作战手册》**：5 分钟快筛 → 15 分钟建域自证 → 10 分钟纯标准库接线 → S6 运营与无损回滚 |
 | [`docs/workflows/lightweight-ontology-sop-v4.md`](docs/workflows/lightweight-ontology-sop-v4.md) | **跨场景落地标准 SOP v4**：领域无关五元组 + 四大跨境限定词 Profile、`TODO-confirm` 硬锁、RCR 遥测与 K1–K7 退出机制 |
@@ -160,7 +163,8 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 ### 5.4 架构推演、外部基准与历史审计档案
 | 路径 | 说明 |
 |---|---|
-| [`docs/architecture/ontokit-microkernel-spec.md`](docs/architecture/ontokit-microkernel-spec.md) | `ontokit` 微内核施工规范：零代码共享铁律、Canonical JSON SHA-256 握手协议与 9 大 CLI 契约 |
+| [`docs/architecture/sage-native-soul-integration-adr.md`](docs/architecture/sage-native-soul-integration-adr.md) | **灵魂仓 `Sage-Native-soul` 正式集成 ADR**：L2 坐标、25 核心实体映射、`D04-05` 零黑话铁律与 `D-84` 三仓锁步发版列车接入 SOP |
+| [`docs/architecture/ontokit-microkernel-spec.md`](docs/architecture/ontokit-microkernel-spec.md) | `ontokit` 微内核施工规范：零代码共享铁律、Canonical JSON SHA-256 握手协议与 10 大 CLI 契约（含 `export-soul-bridge`） |
 | [`docs/knowledge/research/external-ontology-benchmark-202612.md`](docs/knowledge/research/external-ontology-benchmark-202612.md) | 五大外部本体参照系（Databricks / Ontology Anything / Open Ontologies / TrustGraph / LinkML·SSSOM）淘金与 Wave 1 盲区交叉审计 |
 | [`docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md) | 广告投放场景完整正式推演方案（Markdown 版，及自包含内联 SVG 版 [`...stable.html`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.html)） |
 | [`docs/knowledge/methodology-lightweight-ontology-v3.md`](docs/knowledge/methodology-lightweight-ontology-v3.md) | 输入方法论：《轻量级本体企业落地方法论与 SOP 总纲（v3·标准与学术溯源版）》（专家配总裁，2026-12-17） |

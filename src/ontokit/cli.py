@@ -1,4 +1,4 @@
-"""Unified CLI entrypoint for ontokit (9 subcommands, deterministic 0/1/2 exit codes)."""
+"""Unified CLI entrypoint for ontokit (10 subcommands, deterministic 0/1/2 exit codes)."""
 from __future__ import annotations
 
 import argparse
@@ -14,6 +14,7 @@ from ontokit.mutate_runner import run_mutation_suite
 from ontokit.portfolio import check_portfolio
 from ontokit.scaffolder import ScaffoldError, scaffold_domain
 from ontokit.server import ServerConfig, serve_forever
+from ontokit.soul_bridge import SoulBridgeError, export_soul_bridge
 from ontokit.workbench_exporter import WorkbenchExportError, export_workbench_bundle
 
 
@@ -95,6 +96,17 @@ def _build_parser() -> argparse.ArgumentParser:
         "--out",
         default="artifacts/workbench/workbench-bundle.json",
         help="Output path for deterministic workbench snapshot JSON",
+    )
+
+    p_sb = sub.add_parser(
+        "export-soul-bridge",
+        help="Deterministically export Sage-Native-soul L2 bridge packs, D04-05 seller cards, and pin fragment",
+    )
+    p_sb.add_argument("--domains-dir", default="domains", help="Directory containing domain subdirectories")
+    p_sb.add_argument(
+        "--out-dir",
+        default="artifacts/soul_bridge",
+        help="Output directory for deterministic Soul Bridge JSON artifacts",
     )
 
     p_srv = sub.add_parser(
@@ -219,6 +231,22 @@ def main(argv: list[str] | None = None) -> int:
             f"workbench_sha256={bundle['workbench_sha256']}"
         )
         print(f" bundle_written={_display_rel_path(args.out)}")
+        return 0
+
+    if args.command == "export-soul-bridge":
+        try:
+            res = export_soul_bridge(args.domains_dir, out_dir=args.out_dir)
+        except FileNotFoundError as exc:
+            print(f"PRECONDITION_UNMET: {exc}", file=sys.stderr)
+            return 2
+        except SoulBridgeError as exc:
+            print(f"EXPORT_SOUL_BRIDGE_ERROR: {exc}", file=sys.stderr)
+            return 1
+        print(
+            f"EXPORT-SOUL-BRIDGE: PASS packs={res['pack_count']} cards={res['card_count']} "
+            f"pins={res['pin_entry_count']} d04_05_zero_leak={res['d04_05_zero_leak_verified']}"
+        )
+        print(f" out_dir={_display_rel_path(res['out_dir'])} files={','.join(res['files'])}")
         return 0
 
     if args.command == "serve":

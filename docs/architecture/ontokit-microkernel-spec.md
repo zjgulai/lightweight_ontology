@@ -26,7 +26,8 @@ lightweight_ontology/
 ├── bin/
 │   └── ontokit                              # 免安装薄入口（兼容 python3 -I ./bin/ontokit，注入仓库 src/）
 ├── schemas/
-│   └── ontokit-domain-v1.schema.json        # Draft 2020-12 五元组契约 Schema（编译器与独立校验器的唯一公共契约）
+│   ├── ontokit-domain-v1.schema.json        # Draft 2020-12 五元组契约 Schema（编译器与独立校验器的唯一公共契约）
+│   └── sage-l2-semantic-pack-v1.schema.json # Draft 2020-12 灵魂仓 L2 语义包、D04-05 卖家卡片与 Pin 片段契约 Schema
 ├── src/
 │   └── ontokit/
 │       ├── __init__.py                      # __version__
@@ -40,12 +41,17 @@ lightweight_ontology/
 │       ├── mutate_runner.py                 # 6 类内置变异算子自证引擎（调用真实 independent_checker，零 sys.exit 替身）
 │       ├── portfolio.py                     # 联邦式多域组合校验与企业全域本体资产总表生成器（零编译核共享依赖）
 │       ├── scaffolder.py                    # 新业务域脚手架生成器（按四大 Profile 生成即编即验 domain.yaml 骨架）
+│       ├── soul_bridge.py                   # 【上层编排】灵魂仓 D-68 机器契约桥接导出器（4 款 Store 风控包 + D04-05 零黑话卖家卡片 + Pin 片段）
 │       ├── workbench_exporter.py            # 【上层编排】确定性 OntoKit Studio 单文件 JSON 快照编译器（零时间戳、零本机路径）
 │       ├── server.py                        # 【上层编排】纯标准库 ThreadingHTTPServer 守护服务（7 个 REST API + SPA 单端口托管）
-│       └── cli.py                           # argparse/subcommand CLI 路由（9 大子命令与 0/1/2 退出码统一映射）
+│       └── cli.py                           # argparse/subcommand CLI 路由（10 大子命令含 export-soul-bridge，统一 0/1/2 退出码）
 ├── artifacts/
+│   ├── soul_bridge/                         # 受 Git 追踪的灵魂仓 L2 确定性桥接工件（Gate 2 零漂移校验）
+│   │   ├── sage-store-semantic-packs.json   # Sage Store 4 款商业风控语义包（对齐 D-12/D-73/D-74 & Gate 4）
+│   │   ├── sage-app-seller-cards.json       # Sage.app 4 类卖家零黑话原生卡片 DTO（D04-05 + A3 零泄露门禁）
+│   │   └── soul-contracts-pin.fragment.json # 对齐 D-68 contracts-pin.json 的 SHA-256 钉扎片段
 │   └── workbench/
-│       └── workbench-bundle.json            # 受 Git 追踪的确定性工作台快照工件（ontokit.workbench/v1，带 workbench_sha256 验签）
+│       └── workbench-bundle.json            # 受 Git 追踪的确定性工作台快照工件（ontokit.workbench/v1，含 soul_bridge 与 workbench_sha256 验签）
 ├── domains/
 │   └── <domain_id>/
 │       ├── domain.yaml                      # 五元组领域契约源文件
@@ -59,6 +65,7 @@ lightweight_ontology/
     ├── test_compile_and_contracts.py        # scaffold→compile、纯标准库 contracts.py 验签 Fail-Closed 与 _provenance 单测
     ├── test_independent_checker_and_probes.py # 沙箱双仓探针、bool 陷阱、多行 JSON、主题错配、TODO 锁与 exit 2 单测
     ├── test_cli_commands.py                 # CLI 子命令与 `python3 -I ./bin/ontokit` 端到端测试
+    ├── test_soul_bridge.py                  # export-soul-bridge 幂等、Schema 校验、D04-05+A3 禁词 0 泄露与十进制精度单测
     └── test_workbench_backend.py            # export-workbench 幂等验签与 `ontokit serve` 7 个 REST API 全链路单测
 ```
 

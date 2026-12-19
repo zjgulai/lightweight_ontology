@@ -35,7 +35,10 @@ describe("Web Crypto Canonical JSON SHA-256 kernel", () => {
     expect(report.ok, report.message).toBe(true);
     expect(report.declaredWorkbenchSha256).toBe(bundle.workbench_sha256);
     expect(report.recomputedWorkbenchSha256).toBe(bundle.workbench_sha256);
-    expect(report.recomputedWorkbenchSha256?.startsWith("e146b78c")).toBe(true);
+    expect(report.recomputedWorkbenchSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(bundle.soul_bridge?.d04_05_zero_leak_verified).toBe(true);
+    expect(bundle.soul_bridge?.store_packs.packs).toHaveLength(4);
+    expect(bundle.soul_bridge?.seller_cards.cards).toHaveLength(4);
 
     expect(report.domainLockResults).toHaveLength(4);
     for (const lockRes of report.domainLockResults) {

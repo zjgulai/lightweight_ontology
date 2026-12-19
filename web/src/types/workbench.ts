@@ -414,6 +414,156 @@ export interface SearchIndexEntry {
   keywords: string[];
 }
 
+export interface StoreGate4Proof {
+  review_surface: string;
+  three_power_separation: string;
+  gate_name: string;
+  zero_shared_kernel_verified: boolean;
+  mutation_capture_ratio: string;
+  bundle_sha256: string;
+  evidence_upper_bound: string;
+}
+
+export interface StoreSemanticPack {
+  pack_id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  source_domain_id: string;
+  business_pain_solved: string;
+  risk_prevented_summary: string;
+  governed_rule_count: number;
+  rule_breakdown: {
+    entities: number;
+    crosswalks: number;
+    calibers: number;
+    policies: number;
+    action_gates: number;
+    forbidden_bypasses: number;
+  };
+  bound_seat_ids: string[];
+  sanbao_buckets: string[];
+  deterministic_calculators: string[];
+  store_gate4_proof: StoreGate4Proof;
+  soul_audit_gaps_closed: string[];
+  bridge_status: string;
+}
+
+export interface StoreSemanticPacksManifest {
+  artifact_kind: "sage-store-semantic-packs-v1";
+  contract_version: string;
+  soul_baseline_ref: string;
+  bridge_status: string;
+  pack_count: number;
+  total_governed_rules: number;
+  packs: StoreSemanticPack[];
+}
+
+export interface SellerCard {
+  card_id: string;
+  card_category:
+    | "action_dock_block"
+    | "margin_diagnostic_table"
+    | "knowledge_draft_isolation"
+    | "executive_caliber_signoff";
+  surface_display_name: string;
+  trigger_event_label: string;
+  severity_label: string;
+  headline: string;
+  summary: string;
+  impact_statement: string;
+  instances?: Array<{
+    instance_id: string;
+    title: string;
+    decision_point: string;
+    risk_impact: string;
+    recommended_action: string;
+    secondary_action: string;
+  }>;
+  metrics?: Array<{
+    label: string;
+    value_decimal: string;
+    unit_label: string;
+    status_label: string;
+  }>;
+  calculator_status?: {
+    verdict: "PASS" | "FAIL" | "INDETERMINATE_MISSING_INPUT";
+    verdict_label: string;
+    formula_note: string;
+  };
+  isolation_counts?: {
+    approved_count: number;
+    isolated_draft_count: number;
+    total_scanned_count: number;
+    honesty_notice: string;
+  };
+  signoff_form?: {
+    owner_role_label: string;
+    effective_scope_label: string;
+    review_cycle_days: number;
+    expiry_policy_note: string;
+    options: Array<{
+      option_id: string;
+      label: string;
+      value_decimal: string;
+      delta_note: string;
+      summary: string;
+    }>;
+  };
+  actions: Array<{
+    action_id: string;
+    label: string;
+    role: "primary" | "secondary";
+  }>;
+  diagnostic_bundle_only: {
+    isolation_policy: string;
+    source_domain_id: string;
+    bundle_sha256: string;
+    secondary_bundle_sha256?: string;
+    soul_surface_ref: string;
+    soul_work_item_id?: string;
+    seat_ids: string[];
+    deterministic_calculator_id?: string;
+    calculator_verdict?: string;
+    gate_id?: string;
+    error_code?: string;
+    conflict_id?: string;
+    provenance_contract: Record<string, unknown>;
+  };
+}
+
+export interface SellerCardsCollection {
+  artifact_kind: "sage-app-seller-cards-v1";
+  contract_version: string;
+  sanitization_standard: string;
+  zero_leak_verified: boolean;
+  forbidden_rule_count: number;
+  bridge_status: string;
+  cards: SellerCard[];
+}
+
+export interface SoulContractsPinFragment {
+  pin_format: "sage-contracts-pin-v1";
+  fragment_id: string;
+  generated_asof: string;
+  bridge_status: string;
+  consumer_verify_commands: string[];
+  contracts: Array<{
+    file: string;
+    kind: string;
+    contract_version: string;
+    sha256: string;
+  }>;
+}
+
+export interface SoulBridgePayload {
+  bridge_status: string;
+  d04_05_zero_leak_verified: boolean;
+  store_packs: StoreSemanticPacksManifest;
+  seller_cards: SellerCardsCollection;
+  contracts_pin_fragment: SoulContractsPinFragment;
+}
+
 export interface WorkbenchBundle {
   bundle_format: "ontokit.workbench/v1";
   version: string;
@@ -424,6 +574,7 @@ export interface WorkbenchBundle {
   shadow_replay_presets: ShadowReplayPresets;
   qualifier_profiles: Record<QualifierProfileName, QualifierProfileSpec>;
   search_index: SearchIndexEntry[];
+  soul_bridge?: SoulBridgePayload;
 }
 
 export interface HealthzResponse {

@@ -99,7 +99,7 @@ describe("OntoKit Studio 2.0 full views, dual audience lens, and tour SSR assert
       expect(welcomeHtml).toContain("角色 2：跨境运营专家 / 业务域主理人");
       expect(welcomeHtml).toContain("角色 3：AI Agent 与扩展包研发工程师");
 
-      // EcosystemPitchView (#/ecosystem)
+      // EcosystemPitchView (#/ecosystem) — Business lens + Sage.app & Sage Store preview bay
       const ecoHtml = wrapDefault(
         <EcosystemPitchView bundle={bundle} onNavigateTarget={noop} />,
       );
@@ -107,6 +107,15 @@ describe("OntoKit Studio 2.0 full views, dual audience lens, and tour SSR assert
       expect(ecoHtml).toContain("核心经营资产防锁定账");
       expect(ecoHtml).toContain("极低成本横向复制账");
       expect(ecoHtml).toContain("一键复制 3 分钟领导汇报讲稿");
+      expect(ecoHtml).toContain("产品终态交互预览舱");
+      expect(ecoHtml).toContain("D04-05 卖家界面禁词扫描：0 工程黑话泄露");
+      expect(ecoHtml).toContain("Sage.app 卖家桌面端无感风控预览（0 工程黑话）");
+      expect(ecoHtml).toContain("Sage Store 商业供给货架：4 款高毛利行业风控语义包");
+      expect(ecoHtml).toContain("收件箱 · 高危动作拦停审批卡");
+      expect(ecoHtml).toContain("独立站与多渠道经营诊断 · 表格红线核验窗");
+      expect(ecoHtml).toContain("知识中心 · 未定稿草稿隔离提示条");
+      expect(ecoHtml).toContain("经营决策签认 · 一号位口径确认单");
+      expect(ecoHtml).toContain("L2 标准桥接产物 · 待下游双产品按发版列车消费");
       expect(ecoHtml).toContain("Sage-Native-soul");
       expect(ecoHtml).toContain("Sage.app");
       expect(ecoHtml).toContain("Sage Store");
@@ -117,6 +126,17 @@ describe("OntoKit Studio 2.0 full views, dual audience lens, and tour SSR assert
       expect(ecoHtml).toContain("W-6.1-01");
       expect(ecoHtml).toContain("D-68");
       expect(ecoHtml).toContain("已在 AD-Growth × AD-Agent 实装验证");
+
+      // EcosystemPitchView in architect lens exposes diagnostic_bundle_only toggle (Screen 73/83)
+      const ecoArchHtml = renderToStaticMarkup(
+        <AudienceLensProvider initialLens="architect">
+          <div data-theme={theme}>
+            <EcosystemPitchView bundle={bundle} onNavigateTarget={noop} />
+          </div>
+        </AudienceLensProvider>,
+      );
+      expect(ecoArchHtml).toContain("diagnostic_bundle_only (屏 73/83)");
+      expect(ecoArchHtml).toContain("D04-05 卖家界面禁词扫描：0 工程黑话泄露");
 
       // AppShell + Zone0StatusPopover + GuidedTourBar in business lens
       const shellBusinessHtml = wrapDefault(
@@ -327,7 +347,7 @@ describe("OntoKit Studio 2.0 full views, dual audience lens, and tour SSR assert
       expect(rtHtml).toContain("gh_pages_static");
       expect(rtHtml).toContain("local_sage_hub_dev");
       expect(rtHtml).toContain("degraded_readonly_fallback");
-      expect(rtHtml).toContain("e146b78c");
+      expect(rtHtml).toContain(bundle.workbench_sha256.slice(0, 8));
 
       // 7. CommandPaletteModal searching "C24"
       const paletteHtml = wrap(
