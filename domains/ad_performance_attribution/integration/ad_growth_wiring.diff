@@ -1,0 +1,212 @@
+diff --git a/ad_growth/ontology_runtime.py b/ad_growth/ontology_runtime.py
+new file mode 100644
+--- /dev/null
++++ b/ad_growth/ontology_runtime.py
+@@ -0,0 +1,114 @@
++"""Zero-third-party-dependency runtime adapter for locked ontology `ad_performance_attribution`."""
++from __future__ import annotations
++
++import importlib.util
++import json
++import os
++from functools import lru_cache
++from pathlib import Path
++from typing import Any
++
++_REPO_ROOT = Path(__file__).resolve().parent.parent
++_DEFAULT_DIST_DIR = _REPO_ROOT.parent / "lightweight_ontology" / "domains" / "ad_performance_attribution" / "dist"
++
++
++def _dist_dir() -> Path:
++    override = os.getenv("ONTOLOGY_DIST_DIR", "").strip()
++    return Path(override).resolve() if override else _DEFAULT_DIST_DIR.resolve()
++
++
++@lru_cache(maxsize=1)
++def _load_contracts_and_lock() -> tuple[Any, dict[str, Any]]:
++    dist = _dist_dir()
++    contracts_path = dist / "contracts.py"
++    lock_path = Path(os.getenv("ONTOLOGY_LOCK_PATH", str(dist / "ontology.lock.json"))).resolve()
++    spec = importlib.util.spec_from_file_location("ad_perf_ontology_contracts", str(contracts_path))
++    if spec is None or spec.loader is None:
++        raise RuntimeError(f"ONTOLOGY_CONTRACTS_MISSING: {contracts_path}")
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    lock = mod.load_locked_ontology(lock_path)
++    return mod, lock
++
++
++def resolve_roas_green_threshold(causal_blocked: bool = False) -> tuple[float, dict[str, Any]]:
++    """Replace trigger_hub.py:371 hardcoded 4.0 with cryptographically verified policy threshold."""
++    mod, lock = _load_contracts_and_lock()
++    pol = mod.get_policy(lock, "policy_ceo_roas_green_min")
++    threshold = float(pol["value"])
++    verdict = "FILTERED" if causal_blocked else "ALLOWED"
++    err_code = "FILTERED_CAUSAL_IROAS_VETO" if causal_blocked else None
++    receipt = mod.build_provenance_receipt(
++        applied_caliber_ids=["ceo_roas_green_min"],
++        evaluated_policy_ids=["policy_ceo_roas_green_min", "policy_aggregate_roas_ratio_of_sums"],
++        gate_verdict=verdict,
++        lock=lock,
++        error_code=err_code,
++    )
++    return threshold, receipt
++
++
++def require_canonical_sku(sku_code: str) -> tuple[str, dict[str, Any]]:
++    """Fail-closed validation forbidding silent fallback of unknown SKU to M9/M5."""
++    mod, lock = _load_contracts_and_lock()
++    pol = mod.get_policy(lock, "policy_unknown_sku_fail_closed")
++    allowed = {str(s).upper() for s in pol["value"]}
++    candidate = str(sku_code or "").strip().upper()
++    if not candidate or candidate not in allowed:
++        raise mod.OntologyContractError(
++            "VIOLATION_UNKNOWN_SKU_OR_UNSIGNED_TCPL",
++            f"Unknown SKU {sku_code!r} rejected (allowed={sorted(allowed)}); silent fallback to M9/M5 is forbidden.",
++        )
++    receipt = mod.build_provenance_receipt(
++        applied_caliber_ids=["tcpl_anchor_usd", "tcpl_constitution_step1_real_usd"],
++        evaluated_policy_ids=["policy_unknown_sku_fail_closed", "policy_tcpl_c24_formula_signoff"],
++        gate_verdict="FILTERED",
++        filtered_items=[{"item_id": "tcpl_anchor_usd", "reason": "C24 dual-formula locked in shadow_audit"}],
++        lock=lock,
++        error_code="FILTERED_TCPL_DUAL_CALIBER_SHADOW",
++    )
++    return candidate, receipt
++
++
++def evaluate_preflight_gate_payload(sku_code: str) -> dict[str, Any]:
++    """MCP tool boundary wrapper returning structured VIOLATION receipt instead of silent fallback."""
++    mod, lock = _load_contracts_and_lock()
++    try:
++        _, receipt = require_canonical_sku(sku_code)
++        return {"gate_verdict": receipt["gate_verdict"], "_provenance": receipt}
++    except Exception as exc:
++        err_code = getattr(exc, "error_code", "VIOLATION_UNKNOWN_SKU_OR_UNSIGNED_TCPL")
++        receipt = mod.build_provenance_receipt(
++            applied_caliber_ids=["tcpl_anchor_usd"],
++            evaluated_policy_ids=["policy_unknown_sku_fail_closed"],
++            gate_verdict="VIOLATION",
++            lock=lock,
++            error_code=err_code,
++        )
++        return {"status": "VIOLATION", "gate_verdict": "VIOLATION", "error_code": err_code, "error": str(exc), "_provenance": receipt}
++
++
++def register_ontology_mcp_resources(mcp: Any) -> None:
++    """Mount read-only ontology://ad_performance_attribution/* resources onto FastMCP."""
++    res_path = _dist_dir() / "mcp_resources.json"
++    if not res_path.is_file():
++        return
++    payloads = json.loads(res_path.read_text(encoding="utf-8"))
++    for uri, body in payloads.items():
++        slug = uri.rsplit("/", 1)[-1].replace("-", "_")
++
++        def _make_reader(serialized: str) -> Any:
++            def _read_ontology_resource() -> str:
++                return serialized
++
++            return _read_ontology_resource
++
++        fn = _make_reader(json.dumps(body, ensure_ascii=False))
++        fn.__name__ = f"ontology_ad_performance_{slug}"
++        mcp.resource(
++            uri,
++            name=fn.__name__,
++            title=f"Ontology {slug}",
++            description=f"Locked ontology resource {uri} (hold_pending_signoff excluded)",
++            mime_type="application/json",
++        )(fn)
+diff --git a/ad_growth/trigger_hub.py b/ad_growth/trigger_hub.py
+--- a/ad_growth/trigger_hub.py
++++ b/ad_growth/trigger_hub.py
+@@ -7,6 +7,7 @@
+ from ad_growth.runtime_config import runtime_config
+ from ad_growth.brand_aff_service import brand_guard_summary, brand_guard_trigger_rows
+ from ad_growth.budget_constitution import derive_t6_channels_from_meta_ads, run_t6_dual_track_monitor
++from ad_growth.ontology_runtime import resolve_roas_green_threshold
+ from ad_growth.causal_service import causal_summary, defense_summary
+ from ad_growth.decision_engine import generate_8gate_five_part_tickets
+ from ad_growth.omnichannel_service import amazon_ppc_summary, creator_summary, sku_health_summary
+@@ -368,7 +369,8 @@
+         or bool(geo.get("organic_cannibalization"))
+         or str(geo.get("scale_verdict")) != "APPROVED_CONTROLLED_SCALE"
+     )
+-    if platform_roas >= 4.0 and causal_blocked:
++    roas_green_threshold, ontology_provenance = resolve_roas_green_threshold(causal_blocked=causal_blocked)
++    if platform_roas >= roas_green_threshold and causal_blocked:
+         channel = next((x.get("channel") for x in geo.get("pair_details", []) if x.get("channel") and not x.get("exclusion_reason")), "")
+         add_conflict(
+             "PLATFORM_ROAS_VS_CAUSAL_IROAS", "", channel,
+@@ -417,4 +419,5 @@
+         "conflicts": conflicts,
+         "auto_write_allowed": False,
+         "decision_support_only": True,
++        "_provenance": ontology_provenance,
+     }
+diff --git a/ad_growth/meta_preflight.py b/ad_growth/meta_preflight.py
+--- a/ad_growth/meta_preflight.py
++++ b/ad_growth/meta_preflight.py
+@@ -15,6 +15,7 @@
+ from typing import Any
+ from urllib.parse import urlparse
+ from ad_growth.budget_constitution import MARKET_PROFILES, calibrate_tcpl_three_step
++from ad_growth.ontology_runtime import require_canonical_sku
+ 
+ CAMPAIGN_RE = re.compile(
+     r"^\[(TEST|SCALE|RETARGET)\]_\[TCPL(\d+)\]_[A-Z]{2}-[A-Z]{2}_[A-Za-z0-9-]+_(Purchase|Lead|ATC)_(ABO|CBO|ASC)_\d{8}$"
+@@ -191,7 +192,7 @@
+     attr_token = "1dClick" if _enum_token(attribution_window, ATTR_WINDOWS, "attribution_window") == "1DCLICK" else "7d1d"
+     fmt_token = _enum_token(creative_format, CREATIVE_FORMATS, "creative_format")
+     batch_token = _slug_token(batch, "B01", upper=True)
+-    sku_t = _slug_token(sku_code, "M5", upper=True)
++    sku_t, preflight_provenance = require_canonical_sku(sku_code)
+     mat_raw = (material_id or "").strip()
+     mat_m = MATERIAL_ID_RE.match(mat_raw)
+     if not mat_m:
+@@ -285,6 +286,7 @@
+             "上线后再改名不会更新已生成的归因参数！必须先确认三层命名全绿且贴入 Tracking → URL Parameters 后再点击 Publish。"
+             "若为大促品牌/PR 保护素材，请将 Ad 状态改为 [HOLD]（S105：自动关停规则已内置 does-not-contain [HOLD] 排除）。"
+         ),
++        "_provenance": preflight_provenance,
+     }
+ 
+ 
+diff --git a/ad_growth/mcp_catalog_bindings.py b/ad_growth/mcp_catalog_bindings.py
+--- a/ad_growth/mcp_catalog_bindings.py
++++ b/ad_growth/mcp_catalog_bindings.py
+@@ -5,6 +5,7 @@
+ from typing import Any
+ 
+ from ad_growth.mcp_catalog_meta import PROMPT_DEFINITIONS, RESOURCE_DEFINITIONS, render_prompt_text, render_resource
++from ad_growth.ontology_runtime import register_ontology_mcp_resources
+ 
+ 
+ def _active_store(fallback: Any) -> Any:
+@@ -23,6 +24,7 @@
+         resource_fn = _make_resource(uri)
+         resource_fn.__name__ = str(meta["name"])
+         mcp.resource(uri, name=meta["name"], title=meta["title"], description=meta["description"], mime_type=meta["mimeType"])(resource_fn)
++    register_ontology_mcp_resources(mcp)
+ 
+     @mcp.prompt(name="morning-patrol", title=PROMPT_DEFINITIONS["morning-patrol"]["title"], description=PROMPT_DEFINITIONS["morning-patrol"]["description"])
+     def morning_patrol(market: str = "NA", daily_budget_usd: str = "1500") -> str:
+diff --git a/ad_growth/mcp_core_ops_tools.py b/ad_growth/mcp_core_ops_tools.py
+--- a/ad_growth/mcp_core_ops_tools.py
++++ b/ad_growth/mcp_core_ops_tools.py
+@@ -98,9 +98,14 @@
+     @mcp.tool()
+     def compile_meta_preflight_and_rules(market: str = "NA", country_code: str = "US", pool: str = "TEST", ad_status: str | None = None, sku_code: str = "M9", material_id: str = "AD001", hook: str = "PainPoint-NightFeed", under_attribution_rate_pct: float = 20.0, threshold_profile: str = "s104_playbook", landing_page_url: str = "https://momcozy.com/products/mobile-flow-m9") -> str:
+         """Generate and validate S105 Meta naming/UTM pre-flight plus six TCPL-calibrated automated rules."""
++        from ad_growth.ontology_runtime import evaluate_preflight_gate_payload
++
++        gated = evaluate_preflight_gate_payload(sku_code=sku_code)
++        if gated["gate_verdict"] == "VIOLATION":
++            return _json(gated)
+         preflight = build_and_validate_meta_preflight(market=market, country_code=country_code, pool=pool, ad_status=ad_status, sku_code=sku_code, material_id=material_id, hook=hook, landing_page_url=landing_page_url)
+         rules = compile_tcpl_meta_automated_rules(sku_code=sku_code, market=market, under_attribution_rate_pct=under_attribution_rate_pct, threshold_profile=threshold_profile)
+-        return _json({"preflight": preflight, "automated_rules": rules})
++        return _json({"preflight": preflight, "automated_rules": rules, "_provenance": gated["_provenance"]})
+ 
+     @mcp.tool()
+     def audit_meta_object_names_tool(campaign_name: str, adset_name: str, ad_name: str, expected_tcpl_anchor: int | None = None, expected_pool: str | None = None) -> str:

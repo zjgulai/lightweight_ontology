@@ -1,0 +1,108 @@
+diff --git a/src/kb_bot/kb.py b/src/kb_bot/kb.py
+--- a/src/kb_bot/kb.py
++++ b/src/kb_bot/kb.py
+@@ -9,11 +9,13 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ import re
+ import time
+ from dataclasses import dataclass
+ from pathlib import Path
+ 
++from kb_bot.domain import StagePolicy, load_domain
+ from kb_ops.retrieval import build_index, search_chunks
+ 
+ MAX_CARD_SECTION_CHARS = 1200
+@@ -98,13 +100,35 @@
+     return sections
+ 
+ 
+-def _load_card_sections(kb_root: Path) -> list[Chunk]:
++def _iter_visible_card_paths(
++    kb_root: Path,
++    cards_dir: Path,
++    stage_policy: StagePolicy,
++    stage: str,
++    filtered_out: list[dict[str, str]] | None = None,
++) -> list[tuple[Path, str]]:
++    visible: list[tuple[Path, str]] = []
++    for path in sorted(cards_dir.glob("*/*.md")):
++        text = path.read_text(encoding="utf-8")
++        status_m = re.search(r"^status:\s*(\S+)", text, re.M)
++        status = status_m.group(1).strip("'\"") if status_m else ""
++        rel = path.relative_to(kb_root).as_posix()
++        if not stage_policy.visible_in(status, stage):
++            if filtered_out is not None:
++                filtered_out.append({"path": rel, "status": status, "error_code": "FILTERED_HOLD_PENDING_SIGNOFF_CARD"})
++            continue
++        visible.append((path, text))
++    return visible
++
++
++def _load_card_sections(kb_root: Path, filtered_out: list[dict[str, str]] | None = None) -> list[Chunk]:
+     chunks: list[Chunk] = []
+     cards_dir = kb_root / "cards"
+     if not cards_dir.is_dir():
+         return chunks
+-    for path in sorted(cards_dir.rglob("*.md")):
+-        text = path.read_text(encoding="utf-8")
++    domain_cfg = load_domain(os.environ.get("KB_DOMAIN", "ad_agent"))
++    stage = os.environ.get("KB_BOT_STAGE", "internal")
++    for path, text in _iter_visible_card_paths(kb_root, cards_dir, domain_cfg.stage_policy, stage, filtered_out):
+         title_m = re.search(r"^title:\s*(.+)$", text, re.M)
+         title = title_m.group(1).strip() if title_m else path.stem
+         rel = path.relative_to(kb_root).as_posix()
+@@ -142,7 +166,12 @@
+     text = re.sub(r"^---.*?---", "", text, flags=re.S).strip()
+     if len(text) < 100:
+         return []
+-    return [Chunk(text=text[:8000], source="CONFLICTS.md", kind="conflicts")]
++    chunks: list[Chunk] = []
++    for line in text.splitlines():
++        m = re.match(r"^\|\s*(C\d+)\s*\|", line)
++        if m:
++            chunks.append(Chunk(text=line.strip(), source=f"CONFLICTS#{m.group(1)}", kind="conflicts"))
++    return chunks or [Chunk(text=text[:8000], source="CONFLICTS.md", kind="conflicts")]
+ 
+ 
+ def _parse_adjudications(kb_root: Path) -> str:
+@@ -179,15 +208,17 @@
+         self.kb_root = kb_root
+         self.chunks: list[Chunk] = []
+         self.adjudications = ""
++        self.filtered_cards: list[dict[str, str]] = []
+         self._bm25 = None
+         self._mtime = 0.0
+         self._mtime_checked = 0.0
+         self._reload()
+ 
+     def _reload(self) -> None:
++        self.filtered_cards = []
+         self.chunks = (
+             _load_qa_files(self.kb_root)
+-            + _load_card_sections(self.kb_root)
++            + _load_card_sections(self.kb_root, filtered_out=self.filtered_cards)
+             + _load_glossary(self.kb_root)
+             + _load_conflicts(self.kb_root)
+         )
+diff --git a/src/kb_audit.py b/src/kb_audit.py
+--- a/src/kb_audit.py
++++ b/src/kb_audit.py
+@@ -128,6 +128,15 @@
+     sys.path.insert(0, str(_SRC))
+     from kb_bot.kb import KnowledgeBase
+     kb = KnowledgeBase(kb_root)
++    for c in kb.chunks:
++        if c.kind == "card":
++            card_file = kb_root / c.source
++            if card_file.is_file():
++                fm = _fm(card_file.read_text(encoding="utf-8")) or {}
++                if fm.get("status", "").strip("'\"") == "hold_pending_signoff":
++                    findings.append(
++                        (FAIL, c.source, "VIOLATION_HOLD_CARD_LEAK_DETECTED: hold_pending_signoff 卡片泄漏进飞书 Bot 检索索引")
++                    )
+     qa_loaded: dict[str, int] = {}
+     for c in kb.chunks:
+         if c.kind == "qa" and c.source.startswith("qa/"):

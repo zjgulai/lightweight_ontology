@@ -1,0 +1,896 @@
+{
+  "ontology://compliance_sku_qualification/action-gates": {
+    "bundle_sha256": "42bd648affac604b02fb20961060f3019cdc4311fa357283fa3b2d085f40d3c7",
+    "domain_id": "compliance_sku_qualification",
+    "items": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "audit_creative_compliance",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 244,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "register_intel_admin_tools",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/mcp_intel_admin_tools.py",
+            "pinned_line": 63,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TOOL_METADATA[\"audit_creative_four_stage_veto_gate\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 84,
+            "repo": "AD-Growth"
+          }
+        ],
+        "evaluated_policies": [
+          "policy_p0_medical_veto_lexicon_lock",
+          "policy_sku_trust_facts_physical_spec_lock",
+          "policy_cross_market_us_insurance_isolation",
+          "policy_influencer_brief_release_and_hitl_gate"
+        ],
+        "id": "gate_creative_four_stage_veto",
+        "min_rbac_role": "guest",
+        "name": "四道串行 P0 创意文案与物理参数否决门禁",
+        "required_calibers": [
+          "caliber_p0_medical_veto_hits",
+          "caliber_hardware_spec_exact_tolerance",
+          "caliber_claim_evidence_coverage_ratio"
+        ],
+        "surface_type": "mcp_tool",
+        "target_identifier": "mcp_intel_admin_tools.audit_creative_four_stage_veto_gate",
+        "verdict_contract": {
+          "allowed": {
+            "condition": "G1_FACT_ANCHOR、G2_BRAND_TONE_4D、G3_FTC_GDPR_DISCLOSURE、G4_LEXICON_AND_INFANT_VETO 全部 PASS，输出 PASS_PRELIMINARY_SCREEN（保持 can_publish_auto=False）"
+          },
+          "fail_closed": true,
+          "filtered": {
+            "condition": "命中未证实夸张/对比宣称、单句堆叠 >2 个卖点、3s Hook >12 词、达人 UGC 漏标 #ad/Anzeige 或婴儿出镜时，不放行自动上线，降级为 REVISE_REQUIRED 或 HUMAN_FINAL_REVIEW_REQUIRED 并附改写提示",
+            "error_code": "REVISE_REQUIRED",
+            "require_loss_report": true
+          },
+          "violation": {
+            "condition": "命中 P0 医疗禁令词（如 prevent sids / cure mastitis）、FDA approved、欧盟跨区美国医保词、竞品商标贬损攻击或 SKU_TRUST_FACTS 物理参数失配（mmhg/db/ml/g/lb），立即返回确定性 BLOCKED_VETO",
+            "error_code": "BLOCKED_VETO"
+          }
+        }
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "generate_trust_content_pack",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 503,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TOOL_METADATA[\"generate_na_eu_trust_content_pack\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 82,
+            "repo": "AD-Growth"
+          }
+        ],
+        "evaluated_policies": [
+          "policy_sku_trust_facts_physical_spec_lock",
+          "policy_v6_bm04_1080p_spec_avoidance_lock",
+          "policy_named_competitor_lab_comparison_hold"
+        ],
+        "id": "gate_trust_content_pack_generator",
+        "min_rbac_role": "guest",
+        "name": "NA/EU 双轨事实内容包生成与未核实参数剥离门禁",
+        "required_calibers": [
+          "caliber_hardware_spec_exact_tolerance",
+          "caliber_hook_density_and_ugc_disclosure_rate"
+        ],
+        "surface_type": "mcp_tool",
+        "target_identifier": "mcp_intel_admin_tools.generate_na_eu_trust_content_pack",
+        "verdict_contract": {
+          "allowed": {
+            "condition": "sku_code 存在于 SKU_TRUST_FACTS，生成的 TrustBrief、TikTok 3s Hooks、4D 广告文案与 Amazon 五点说服链全部通过 validate_tiktok_hook_contract 与 G1-G4 初筛"
+          },
+          "fail_closed": true,
+          "filtered": {
+            "condition": "SKU_TRUST_FACTS 中值为 None 的未核实硬件字段（如 S12_PRO 噪音/重量）或 hold_pending_signoff 指名竞品实验室对比项被自动省略剥离，仅输出已核验事实句子",
+            "error_code": "FILTERED_UNVERIFIED_SPEC_OMITTED",
+            "require_loss_report": true
+          },
+          "violation": {
+            "condition": "传入不在 SKU_TRUST_FACTS 注册表内的未知 sku_code、非法 market（非 NA/EU）或内部 Hook 模板违反 12 词/2 标签硬契约，立即抛错阻断严禁回落编造参数",
+            "error_code": "VIOLATION_UNSUPPORTED_SKU_OR_HOOK_CONTRACT"
+          }
+        }
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "build_compliant_influencer_brief",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/creator_affiliate.py",
+            "pinned_line": 210,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TOOL_METADATA[\"generate_compliant_influencer_brief\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 93,
+            "repo": "AD-Growth"
+          }
+        ],
+        "evaluated_policies": [
+          "policy_influencer_brief_release_and_hitl_gate",
+          "policy_certificate_expiry_warning_days",
+          "policy_p0_medical_veto_lexicon_lock"
+        ],
+        "id": "gate_compliant_influencer_brief_generator",
+        "min_rbac_role": "guest",
+        "name": "达人合规 Brief 披露注入与资质临期影子审计门禁",
+        "required_calibers": [
+          "caliber_hook_density_and_ugc_disclosure_rate",
+          "caliber_certificate_remaining_valid_days"
+        ],
+        "surface_type": "mcp_tool",
+        "target_identifier": "mcp_intel_admin_tools.generate_compliant_influencer_brief",
+        "verdict_contract": {
+          "allowed": {
+            "condition": "自动注入目标市场法定披露标识（北美 #ad/#MomcozyPartner，欧盟本地化披露 + GDPR 肖像授权条款）且全文通过 audit_creative_compliance G1-G4 初筛"
+          },
+          "fail_closed": true,
+          "filtered": {
+            "condition": "涉及婴儿/新生儿同框场景或飞书资质证书台账临期字段处于 shadow_audit 时，附加 CPSC 四项人工核对清单并降级为 HUMAN_FINAL_REVIEW_REQUIRED",
+            "error_code": "HUMAN_FINAL_REVIEW_REQUIRED",
+            "require_loss_report": true
+          },
+          "violation": {
+            "condition": "达人 Brief 草案触发任何 G1-G4 P0 医疗/物理参数/母职羞辱/环保洗绿否决项，返回确定性 BLOCKED_VETO",
+            "error_code": "BLOCKED_VETO"
+          }
+        }
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://compliance_sku_qualification/action-gates"
+  },
+  "ontology://compliance_sku_qualification/calibers": {
+    "bundle_sha256": "42bd648affac604b02fb20961060f3019cdc4311fa357283fa3b2d085f40d3c7",
+    "domain_id": "compliance_sku_qualification",
+    "excluded_hold_ids": [],
+    "items": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_fact_numeric_violations",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 164,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "SKU_TRUST_FACTS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 7,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "total_numeric_hardware_claims",
+        "description": "核验广告文案中出现的 mmhg（吸力）、db（噪音）、ml（容量）、g（克重）必须与 SKU_TRUST_FACTS 已核实数值 100% 精确相等（0 偏差），英制 lb 折算克重误差 <= 12g；未核实参数为 None 时出现任何具体数值均视为违规。",
+        "disambiguation_group": "hardware_claim_verification",
+        "formula_expr": "COUNT(claim_val == verified_fact_val AND abs(round(lb * 453.59237) - verified_weight_g) <= 12) / COUNT(numeric_hardware_claims)",
+        "governance_state": "enforced",
+        "id": "caliber_hardware_spec_exact_tolerance",
+        "name": "SKU 硬件物理参数精确匹配与公英制折算容差口径",
+        "numerator": "matched_verified_numeric_hardware_claims",
+        "qualifier_badge": "TrustBrief物理参数零虚标精确锁(lb容差<=12g)",
+        "qualifiers": {
+          "claim_class": "hardware_spec",
+          "disclosure_required": "none",
+          "market_regime": "GLOBAL"
+        },
+        "unit": "ratio",
+        "value_type": "ratio"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_MEDICAL_VETO_TERMS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 86,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_FDA_APPROVAL_TERMS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 19,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "1",
+        "description": "在归一化文本与视觉说明中匹配 _MEDICAL_VETO_TERMS（含英/中/德/法乳腺炎治疗、堵奶根治、prevent sids、产后抑郁治愈等 28 项医疗禁令词）及 _FDA_APPROVAL_TERMS 的确定性命中词数，目标恒为 0。",
+        "formula_expr": "COUNT(matched_terms(normalized_text, _MEDICAL_VETO_TERMS + _FDA_APPROVAL_TERMS))",
+        "governance_state": "enforced",
+        "id": "caliber_p0_medical_veto_hits",
+        "name": "P0 医疗治疗与 SIDS 绝对禁令词命中计数口径",
+        "numerator": "matched_p0_medical_and_fda_approval_terms",
+        "qualifiers": {
+          "claim_class": "medical",
+          "disclosure_required": "none",
+          "market_regime": "GLOBAL"
+        },
+        "unit": "count",
+        "value_type": "int"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_CERTIFICATION_EVIDENCE_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 125,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_trust_brief",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 351,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "MAX(COUNT(regulated_environmental_and_spec_claims), 1)",
+        "description": "针对欧盟市场环保主张（_EU_GREENWASHING_TERMS）及产品功能卖点，衡量附带明确认证标识（OEKO-TEX / FSC / ISO 14001 / LCA）或 SKU_TRUST_FACTS 客观证据支撑的宣称占比。",
+        "formula_expr": "COUNT(claims_backed_by_trust_facts_or_certification_regex) / MAX(COUNT(regulated_environmental_and_spec_claims), 1)",
+        "governance_state": "enforced",
+        "id": "caliber_claim_evidence_coverage_ratio",
+        "name": "欧盟环保与功能宣称认证证据覆盖率口径",
+        "numerator": "claims_backed_by_trust_facts_or_certification_regex",
+        "qualifiers": {
+          "claim_class": "environmental",
+          "disclosure_required": "eu_local_lang",
+          "market_regime": "EU_CE_MDR"
+        },
+        "unit": "ratio",
+        "value_type": "ratio"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "validate_tiktok_hook_contract",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 265,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_has_na_disclosure",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 198,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "MAX(COUNT(evaluated_creator_and_hook_assets), 1)",
+        "description": "核验 TikTok 3 秒英文 Hook 词数 <= 12、单句堆叠利益点 <= 2 个，且达人 UGC 资产必须包含目标市场法定商业合作披露标识（北美 #ad/#MomcozyPartner/paid partnership，欧盟 Anzeige/Publicité 等）。",
+        "formula_expr": "COUNT(hooks_within_12w_2tags_and_valid_ugc_disclosure) / MAX(COUNT(evaluated_creator_and_hook_assets), 1)",
+        "governance_state": "enforced",
+        "id": "caliber_hook_density_and_ugc_disclosure_rate",
+        "name": "短视频 3 秒 Hook 密度与达人广告披露合规率口径",
+        "numerator": "hooks_within_12w_2tags_and_valid_ugc_disclosure",
+        "qualifiers": {
+          "claim_class": "comparative",
+          "disclosure_required": "na_ftc",
+          "market_regime": "NA_FDA_FTC"
+        },
+        "unit": "ratio",
+        "value_type": "ratio"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_CERTIFICATION_EVIDENCE_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 125,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [
+          "EXTERNAL_FEISHU_CERT_LEDGER_UNCONNECTED"
+        ],
+        "denominator": "1",
+        "description": "计算外部飞书 SKU 资质证书台账中 FDA 注册、CE/MDR 符合性声明与 OEKO-TEX 证书距今剩余有效自然日；外部飞书台账同步窗口尚未接入代码侧，严格锁定在 shadow_audit。",
+        "formula_expr": "DATEDIFF('day', CURRENT_UTC_DATE, feishu_cert_ledger.expiry_date)",
+        "governance_state": "shadow_audit",
+        "id": "caliber_certificate_remaining_valid_days",
+        "name": "SKU 区域准入与环保资质证书剩余有效天数口径",
+        "numerator": "certificate_remaining_valid_days",
+        "qualifiers": {
+          "claim_class": "regulatory_certificate",
+          "disclosure_required": "TODO-confirm: 请法务合规 owner 确认飞书 SKU 资质台账 T+1 同步窗口及证书临期素材下架披露规范",
+          "market_regime": "GLOBAL"
+        },
+        "unit": "days",
+        "value_type": "int"
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://compliance_sku_qualification/calibers"
+  },
+  "ontology://compliance_sku_qualification/crosswalks": {
+    "bundle_sha256": "42bd648affac604b02fb20961060f3019cdc4311fa357283fa3b2d085f40d3c7",
+    "crosswalks": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "RESOURCE_DEFINITIONS[\"adgrowth://skus/trust-facts\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 123,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "SKU_TRUST_FACTS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 7,
+            "repo": "AD-Growth"
+          }
+        ],
+        "entity_id": "HardwareSpecLock",
+        "external_system": "AD-Growth MCP Resource",
+        "external_term": "adgrowth://skus/trust-facts",
+        "granularity": "SKU TrustBrief JSON",
+        "id": "cw_adgrowth_trust_facts_mcp",
+        "internal_term": "SKU_TRUST_FACTS",
+        "match_precision": "exact"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "COMPETITOR_REGISTRY",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/category_registry.py",
+            "pinned_line": 28,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "FEEDING_GEAR（温奶·洗消·保冷周边）赛道在 COMPETITOR_REGISTRY 中 display_product_line 标注为待核实周边 SKU，其 stock_anchor_sku 仅借用既有吸奶器 M9/M5 作为库存审计锚点，严禁等同于真实温奶器 SKU 主数据（category_registry.py:265-270）。",
+        "entity_id": "CompetitorBattlefield",
+        "external_system": "AD-Growth Category Registry",
+        "external_term": "COMPETITOR_REGISTRY[brand_id].stock_anchor_sku",
+        "granularity": "Competitor Battleground Config",
+        "id": "cw_competitor_registry_stock_anchor",
+        "internal_term": "sku_code",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "audit_creative_compliance",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 244,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "AD-Growth G1-G4 为确定性词表与物理参数初筛门禁（固定 can_publish_auto=False），不能替代 Meta 平台黑盒视觉审核终裁；命中裸露隐私或婴儿出镜强制转入 HUMAN_FINAL_REVIEW_REQUIRED（compliance_gate.py:373-386）。",
+        "entity_id": "ComplianceClaim",
+        "external_system": "Meta Ads Policy Surface",
+        "external_term": "paid_ad_copy_4d / meta_personal_attributes_and_medical_policy",
+        "granularity": "4D Ad Copy & Visual Frame",
+        "id": "cw_meta_creative_policy_surface",
+        "internal_term": "G1_FACT_ANCHOR..G4_LEXICON_AND_INFANT_VETO",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "validate_tiktok_hook_contract",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 265,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "内部内容工厂契约强制要求英文 3 秒 Hook <= 12 词、单句核心卖点标签 <= 2 个，且区分北美 FTC 披露与欧盟多语种本地化广告标识，约束严于 TikTok 平台通用广告文案字符上限（content_factory.py:265-273, compliance_gate.py:198-203）。",
+        "entity_id": "ComplianceClaim",
+        "external_system": "TikTok Ads & Creator Marketplace",
+        "external_term": "tiktok_3s_hooks / #ad / #MomcozyPartner / Anzeige / Publicité",
+        "granularity": "3s Hook & Localized UGC Disclosure",
+        "id": "cw_tiktok_hook_and_branded_disclosure",
+        "internal_term": "validate_tiktok_hook_contract + G3_FTC_GDPR_DISCLOSURE",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_CERTIFICATION_EVIDENCE_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 125,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "本地 AD-Growth v5.0.1 仅通过正则 _CERTIFICATION_EVIDENCE_RE 校验欧盟环保主张是否附带 OEKO-TEX/FSC/ISO 14001/LCA 字面凭证，尚未直连外部飞书 SKU 资质证书原件编号、签发机构与到期日台账（compliance_gate.py:125-127,323-326）。",
+        "entity_id": "QualificationCertificate",
+        "external_system": "飞书多维表格 SKU 资质证书台账",
+        "external_term": "feishu_bitable.sku_cert_ledger.{cert_no,expiry_date,attachment_url}",
+        "granularity": "SKU × Market Certificate Row",
+        "id": "cw_feishu_sku_qualification_ledger",
+        "internal_term": "_CERTIFICATION_EVIDENCE_RE",
+        "match_precision": "unmapped"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "planned_target",
+            "locator_expr": "CATEGORY_PROJECTS[\"baby_monitor_bm04\"]",
+            "locator_kind": "ast_dict_key",
+            "note": "v6.0.0-beta1 多品类项目参数避短锁前向契约锚点，本地 v5.0.1 尚未合入。",
+            "path": "ad_growth/category_registry.py",
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "远端 v6.0.0-beta1 扩展多品类项目注册表（如婴儿监护器 baby_monitor_bm04 的 1080P 分辨率避短锁与禁做医疗呼吸暂停监测边界），而本地 v5.0.1 SKU_TRUST_FACTS 仅包含吸奶器与哺乳内衣 6 个 SKU。",
+        "entity_id": "HardwareSpecLock",
+        "external_system": "AD-Growth v6 Category Projects Registry",
+        "external_term": "CATEGORY_PROJECTS[baby_monitor_bm04].spec_avoidance_locks",
+        "granularity": "Project Spec Avoidance Profile",
+        "id": "cw_v6_category_projects_bm04_spec_lock",
+        "internal_term": "HardwareSpecLock",
+        "match_precision": "narrow"
+      }
+    ],
+    "domain_id": "compliance_sku_qualification",
+    "entities": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "SKU_TRUST_FACTS[\"M5\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 25,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_SKU_PROFILES[\"M9\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/runtime_config.py",
+            "pinned_line": 27,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "跨域联邦共享商品主数据主键（M9 / M5 / S12_PRO / AIR_1 / V2 / JELLY_BRA），在合规域承载 FDA Class II / CE MDR / OEKO-TEX 准入分类、医保资格与客观物理参数底座。",
+        "id": "SKU",
+        "key_fields": [
+          "sku_code"
+        ],
+        "kind": "product_master",
+        "label": "规范商品单元 (Canonical SKU)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "audit_creative_compliance",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 244,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "付费广告脚本、TikTok 3s Hook、Amazon 五点描述与达人 UGC Brief 中的医疗/功效/环保/竞品对比宣称及婴儿出镜视觉备注，必须逐条通过 G1-G4 串行否决闸。",
+        "id": "ComplianceClaim",
+        "key_fields": [
+          "claim_id",
+          "asset_type"
+        ],
+        "kind": "creative_claim_assertion",
+        "label": "营销文案与视觉合规宣称 (Creative Compliance Claim)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_fact_numeric_violations",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 164,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "TrustBrief 中经实验室与规格书核实的确定性数值参数（max_suction_mmhg / noise_db_max / cup_capacity_ml / weight_g），未核验字段保持 None 严禁模型编造。",
+        "id": "HardwareSpecLock",
+        "key_fields": [
+          "sku_code",
+          "fact_key"
+        ],
+        "kind": "physical_parameter_anchor",
+        "label": "SKU 物理参数事实锁 (Hardware Specification Lock)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "COMPETITOR_REGISTRY[\"eufy\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/category_registry.py",
+            "pinned_line": 29,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "32 大母婴竞品在 PUMP_CORE / INTIMATE_BRA / FEEDING_GEAR 三大赛道的商标词、负面排除词与迎战产线映射，禁止将竞品商标与贬损攻击词共现。",
+        "id": "CompetitorBattlefield",
+        "key_fields": [
+          "brand_id",
+          "battleground"
+        ],
+        "kind": "competitive_zone_registry",
+        "label": "竞品赛道与反击锚点注册项 (Competitor Battlefield Entry)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_CERTIFICATION_EVIDENCE_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 125,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "支撑北美 FDA 注册、欧盟 CE/MDR、LFGB 食品接触级硅胶及 OEKO-TEX/FSC/ISO 14001/LCA 环保宣称的底层资质证书记录。",
+        "id": "QualificationCertificate",
+        "key_fields": [
+          "certificate_id",
+          "sku_code"
+        ],
+        "kind": "regulatory_certificate_record",
+        "label": "区域准入与环保资质证书 (Regulatory & Eco Certificate)"
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://compliance_sku_qualification/crosswalks"
+  },
+  "ontology://compliance_sku_qualification/policies": {
+    "bundle_sha256": "42bd648affac604b02fb20961060f3019cdc4311fa357283fa3b2d085f40d3c7",
+    "domain_id": "compliance_sku_qualification",
+    "excluded_hold_ids": [
+      "policy_named_competitor_lab_comparison_hold"
+    ],
+    "items": [
+      {
+        "applies_to_scope": {
+          "categories": [
+            "wearable_breast_pump",
+            "seamless_nursing_bra",
+            "baby_monitor"
+          ],
+          "markets": [
+            "NA",
+            "EU"
+          ],
+          "surfaces": [
+            "mcp_tool"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_MEDICAL_VETO_TERMS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 86,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_FDA_APPROVAL_TERMS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 19,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_binding": {
+          "conflict_id": "CONFLICTS#C1",
+          "expected_topic_keywords": [
+            "P0",
+            "已裁决"
+          ],
+          "resolution_state": "resolved",
+          "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/CONFLICTS.md:23"
+        },
+        "conflict_flags": [],
+        "epistemic_kind": "fact",
+        "governance_state": "enforced",
+        "id": "policy_p0_medical_veto_lexicon_lock",
+        "name": "P0 医疗治疗与预防猝死（prevent sids）零容忍否决词表锁",
+        "rule_kind": "forbidden_terms",
+        "unit": "term_list",
+        "value": [
+          "prevent sids",
+          "cure mastitis",
+          "prevent mastitis",
+          "treat mastitis",
+          "heals clogged ducts",
+          "cure postpartum depression",
+          "fda approved"
+        ]
+      },
+      {
+        "applies_to_scope": {
+          "categories": [
+            "wearable_breast_pump",
+            "portable_breast_pump",
+            "seamless_nursing_bra"
+          ],
+          "markets": [
+            "NA",
+            "EU"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "SKU_TRUST_FACTS[\"M9\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 8,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "SKU_TRUST_FACTS[\"M5\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 25,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_fact_numeric_violations",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 164,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "epistemic_kind": "fact",
+        "governance_state": "enforced",
+        "id": "policy_sku_trust_facts_physical_spec_lock",
+        "name": "SKU_TRUST_FACTS 物理参数精确核验锁（mmhg/db/ml/g/lb 严禁虚标）",
+        "rule_kind": "exact_lock",
+        "unit": "sku_spec_map",
+        "value": {
+          "AIR_1": {
+            "noise_db_max": 42
+          },
+          "M5": {
+            "noise_db_max": 45,
+            "parts_to_wash": 4,
+            "weight_g": 230
+          },
+          "M9": {
+            "cup_capacity_ml": 150,
+            "max_suction_mmhg": 300,
+            "mode_count": 3
+          },
+          "lb_gram_conversion_max_delta_g": 12
+        }
+      },
+      {
+        "applies_to_scope": {
+          "categories": [
+            "wearable_breast_pump",
+            "seamless_nursing_bra"
+          ],
+          "markets": [
+            "EU",
+            "NA"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_US_INSURANCE_TERMS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 10,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "SKU_TRUST_FACTS[\"JELLY_BRA\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 93,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "epistemic_kind": "fact",
+        "governance_state": "enforced",
+        "id": "policy_cross_market_us_insurance_isolation",
+        "name": "跨市场美国医保词欧盟禁入与非器械内衣（JELLY_BRA）零元购阻断锁",
+        "rule_kind": "forbidden_terms",
+        "unit": "term_list",
+        "value": [
+          "aeroflow",
+          "fsa",
+          "hsa",
+          "$0 through insurance",
+          "$0 insurance",
+          "us insurance covered"
+        ]
+      },
+      {
+        "applies_to_scope": {
+          "categories": [
+            "baby_monitor"
+          ],
+          "markets": [
+            "NA",
+            "EU"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "planned_target",
+            "locator_expr": "CATEGORY_PROJECTS[\"baby_monitor_bm04\"]",
+            "locator_kind": "ast_dict_key",
+            "note": "远端 v6.0.0-beta1 category_projects 参数避短契约点，本地 v5.0.1 尚未合入，诚实标记 shadow_audit。",
+            "path": "ad_growth/category_registry.py",
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [
+          "V6_BETA1_PLANNED_CONTRACT"
+        ],
+        "epistemic_kind": "fact",
+        "governance_state": "shadow_audit",
+        "id": "policy_v6_bm04_1080p_spec_avoidance_lock",
+        "name": "v6 多品类项目 baby_monitor_bm04 1080P 分辨率参数避短与非医疗监护边界锁",
+        "rule_kind": "exact_lock",
+        "unit": "v6_project_spec_lock",
+        "value": {
+          "forbid_2k_4k_upscale_claim": true,
+          "forbid_apnea_or_sids_monitor_claim": true,
+          "locked_display_resolution": "1080P",
+          "project_id": "baby_monitor_bm04"
+        }
+      },
+      {
+        "applies_to_scope": {
+          "channels": [
+            "tiktok_shop",
+            "shopify_dtc"
+          ],
+          "markets": [
+            "NA",
+            "EU"
+          ],
+          "surfaces": [
+            "mcp_tool"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "validate_tiktok_hook_contract",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/content_factory.py",
+            "pinned_line": 265,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "build_compliant_influencer_brief",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/creator_affiliate.py",
+            "pinned_line": 210,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_binding": {
+          "conflict_id": "ad:rule:hitl-gate",
+          "expected_topic_keywords": [
+            "HITL",
+            "最终确认"
+          ],
+          "resolution_state": "resolved",
+          "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json:1"
+        },
+        "conflict_flags": [],
+        "epistemic_kind": "supplied_policy",
+        "governance_state": "enforced",
+        "id": "policy_influencer_brief_release_and_hitl_gate",
+        "name": "红人 Brief 与 3s Hook 放行阈值（<=12 词 / <=2 利益点 / 婴儿出镜强制人工终审）",
+        "owner": "maternal-brand-compliance-owner",
+        "review_cycle_days": 30,
+        "rule_kind": "exact_lock",
+        "unit": "brief_release_contract",
+        "value": {
+          "can_publish_auto": false,
+          "hook_word_limit": 12,
+          "infant_on_camera_verdict": "HUMAN_FINAL_REVIEW_REQUIRED",
+          "max_benefit_tags_per_hook": 2
+        }
+      },
+      {
+        "applies_to_scope": {
+          "categories": [
+            "wearable_breast_pump",
+            "seamless_nursing_bra",
+            "baby_monitor"
+          ],
+          "markets": [
+            "NA",
+            "EU"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_CERTIFICATION_EVIDENCE_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/compliance_gate.py",
+            "pinned_line": 125,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [
+          "EXTERNAL_FEISHU_CERT_LEDGER_UNCONNECTED"
+        ],
+        "epistemic_kind": "supplied_policy",
+        "governance_state": "shadow_audit",
+        "id": "policy_certificate_expiry_warning_days",
+        "name": "飞书资质台账 FDA/CE/OEKO-TEX 证书临期预警阻断天数",
+        "owner": "legal-regulatory-owner",
+        "review_cycle_days": 90,
+        "rule_kind": "threshold_min",
+        "unit": "days",
+        "value": "TODO-confirm: 请法务与关务合规 owner 确认飞书 SKU 资质证书台账临期预警天数（如 30 天预警 / 7 天禁止新上广告），未接入台账前严禁杜撰假阈值充当 enforced"
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://compliance_sku_qualification/policies"
+  }
+}

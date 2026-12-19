@@ -1,0 +1,2776 @@
+{
+  "action_gates": {
+    "gate_data_hub_budget_breaker": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "register_data_hub_mcp_tools",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/data_hub_mcp_tools.py",
+          "pinned_line": 38,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "execute_routed_collection",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/data_router.py",
+          "pinned_line": 185,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "DEFAULT_POLICY[\"daily_workspace_cap_usd\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/data_hub_store.py",
+          "pinned_line": 22,
+          "repo": "AD-Growth"
+        }
+      ],
+      "evaluated_policies": [
+        "policy_data_hub_per_run_cap",
+        "policy_data_hub_daily_cap",
+        "policy_data_hub_monthly_cap_v6"
+      ],
+      "id": "gate_data_hub_budget_breaker",
+      "min_rbac_role": "operator",
+      "name": "Data Hub 外部情报采集真钱预算熔断门禁",
+      "required_calibers": [
+        "usd_to_rmb_fx"
+      ],
+      "surface_type": "mcp_tool",
+      "target_identifier": "data_hub_mcp_tools.execute_budget_guarded_data_collection",
+      "verdict_contract": {
+        "allowed": {
+          "condition": "命中 $0 免费共享池或本地 SHA-256 缓存，或 allow_monid_paid_wallet=True 且单次预估 <= $0.50、单日累计 <= $5.00、v6 月度累计 <= $220.0",
+          "notes": "确定性错误码映射：钱包关闭 -> BLOCKED_MONID_PAID_WALLET_DISABLED；单日超限 -> BLOCKED_DAILY_WORKSPACE_CAP；月度超限 -> BLOCKED_MONTHLY_BUDGET_CAP"
+        },
+        "fail_closed": true,
+        "filtered": {
+          "condition": "免费配额池耗尽且 maxCost=0 时拦截付费步骤，自动瀑布降级至确定性离线快照并在 filtered_items 记录跳过的付费连接器",
+          "error_code": "BLOCKED_DAILY_WORKSPACE_CAP",
+          "require_loss_report": true
+        },
+        "violation": {
+          "condition": "触发付费钱包关闭锁（BLOCKED_MONID_PAID_WALLET_DISABLED）、单日预算熔断（BLOCKED_DAILY_WORKSPACE_CAP）或 v6 月度预算上限（BLOCKED_MONTHLY_BUDGET_CAP）",
+          "error_code": "BLOCKED_MONID_PAID_WALLET_DISABLED"
+        }
+      }
+    },
+    "gate_feishu_bot_kb_retriever": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "_load_card_sections",
+          "locator_kind": "ast_func",
+          "path": "src/kb_bot/kb.py",
+          "pinned_line": 101,
+          "repo": "AD-Agent"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "StagePolicy.visible_in",
+          "locator_kind": "ast_func",
+          "path": "src/kb_bot/domain.py",
+          "pinned_line": 41,
+          "repo": "AD-Agent"
+        }
+      ],
+      "evaluated_policies": [
+        "policy_kb_hold_card_isolation"
+      ],
+      "id": "gate_feishu_bot_kb_retriever",
+      "min_rbac_role": "guest",
+      "name": "AD-Agent 飞书 Bot 知识卡签核可见性过滤门禁",
+      "required_calibers": [
+        "ceo_roas_green_min",
+        "sgcs_roas_usd_all_promo",
+        "sgcs_roas_rmb_media_only"
+      ],
+      "surface_type": "bot_retriever",
+      "target_identifier": "kb_bot.kb.KnowledgeBase._load_card_sections",
+      "verdict_contract": {
+        "allowed": {
+          "condition": "被检索知识卡均满足 StagePolicy.visible_in(status, stage) 准入条件，无任何 hold_pending_signoff 待签核卡片进入索引"
+        },
+        "fail_closed": true,
+        "filtered": {
+          "condition": "扫描命中 27 张 status=='hold_pending_signoff' 卡片时在构建 BM25 索引前强制剥离（仅保留 88 张合规卡），将剥离清单写入 filtered_items 并要求生成损耗报告",
+          "error_code": "FILTERED_HOLD_PENDING_SIGNOFF_CARD",
+          "require_loss_report": true
+        },
+        "violation": {
+          "condition": "域配置缺失/损坏、锁文件验签不通过，或 kb_audit --strict 检出 hold_pending_signoff 卡片泄漏至飞书 Bot 检索面",
+          "error_code": "VIOLATION_HOLD_CARD_LEAK_DETECTED"
+        }
+      }
+    },
+    "gate_meta_preflight_campaign_guard": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "build_and_validate_meta_preflight",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/meta_preflight.py",
+          "pinned_line": 148,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "register_core_ops_tools",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/mcp_core_ops_tools.py",
+          "pinned_line": 65,
+          "repo": "AD-Growth"
+        }
+      ],
+      "evaluated_policies": [
+        "policy_unknown_sku_fail_closed",
+        "policy_tcpl_c24_formula_signoff",
+        "policy_p0_2d_roas_stoploss",
+        "policy_safe_5d_scale_step_pct"
+      ],
+      "id": "gate_meta_preflight_campaign_guard",
+      "min_rbac_role": "operator",
+      "name": "Meta 命名预检与自动化止损规则编译门禁",
+      "required_calibers": [
+        "tcpl_anchor_usd",
+        "tcpl_economics_target_roas_usd",
+        "tcpl_constitution_step1_real_usd",
+        "shopify_target_roas"
+      ],
+      "surface_type": "mcp_tool",
+      "target_identifier": "mcp_core_ops_tools.compile_meta_preflight_and_rules",
+      "verdict_contract": {
+        "allowed": {
+          "condition": "sku_code 严格命中已注册规范白名单，且显式指定人工确认的 tcpl_anchor_usd 或显式声明双口径影子对比模式"
+        },
+        "fail_closed": true,
+        "filtered": {
+          "condition": "当 C24 双公式处于 shadow_audit / hold_pending_signoff 或 Ad 携带 [HOLD] 标签时，剥离自动暂停写动作，仅保留 notify-only 规则与差集告警",
+          "error_code": "FILTERED_TCPL_DUAL_CALIBER_SHADOW",
+          "require_loss_report": true
+        },
+        "violation": {
+          "condition": "传入未知 SKU（如 UNKNOWN_SKU_X99，彻底阻断静默回落 M9/M5）或试图将含 TODO-confirm 的未签核 TCPL 口径冒充 enforced 真值自动写库",
+          "error_code": "VIOLATION_UNKNOWN_SKU_OR_UNSIGNED_TCPL"
+        }
+      }
+    },
+    "gate_trigger_hub_roas_check": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "synthesize_cross_domain_trigger_hub",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/trigger_hub.py",
+          "pinned_line": 27,
+          "repo": "AD-Growth"
+        }
+      ],
+      "evaluated_policies": [
+        "policy_ceo_roas_green_min",
+        "policy_ceo_roas_yellow_min",
+        "policy_aggregate_roas_ratio_of_sums"
+      ],
+      "id": "gate_trigger_hub_roas_check",
+      "min_rbac_role": "operator",
+      "name": "Trigger Hub 平台自报 ROAS vs 因果增量仲裁门禁",
+      "required_calibers": [
+        "ceo_roas_green_min",
+        "ceo_roas_yellow_min",
+        "sgcs_roas_usd_all_promo",
+        "sgcs_roas_rmb_media_only"
+      ],
+      "surface_type": "patrol_cli",
+      "target_identifier": "ad_growth.trigger_hub.synthesize_cross_domain_trigger_hub",
+      "verdict_contract": {
+        "allowed": {
+          "condition": "动态读取锁定策略 policy_ceo_roas_green_min（严禁硬编码 4.0），且 geo-DiD iROAS >= 1.5、有效配对充足时允许提交受控放量工单",
+          "notes": "必须附带 applied_caliber_ids 与 qualifier_badge 声明所处币种与成本分母范围"
+        },
+        "fail_closed": true,
+        "filtered": {
+          "condition": "平台自报 ROAS 达到阈值但 geo-DiD 检出归因泡沫（brand_crowding_out / organic_cannibalization / iROAS < 1.5）时折叠放量信号，降级为人工排雷",
+          "error_code": "FILTERED_CAUSAL_IROAS_VETO",
+          "require_loss_report": true
+        },
+        "violation": {
+          "condition": "锁文件验签失败、混用异币种无限定词 ROAS 口径或绕过本体策略使用硬编码阈值直接签发放量指令",
+          "error_code": "VIOLATION_UNQUALIFIED_ROAS_THRESHOLD"
+        }
+      }
+    }
+  },
+  "asof": "2026-12-19",
+  "bundle_sha256": "20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f",
+  "calibers": {
+    "amazon_min_margin_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=amazon_min_margin_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 222,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "source 指向 paid-media-strategy，其 35% 原语境是受众渗透率而非毛利率（SKILL.md:20）"
+      ],
+      "denominator": "销售额（毛利率隐含分母）",
+      "description": "Amazon 扣除平台佣金、促销与物流分摊后的最低毛利率（35.0%）；低于此线禁止继续破价引流。",
+      "formula_expr": "Amazon_Effective_Margin_Pct >= amazon_min_margin_pct",
+      "governance_state": "shadow_audit",
+      "id": "amazon_min_margin_pct",
+      "name": "Amazon 渠道最低毛利红线",
+      "numerator": "毛利（已扣平台佣金、促销、物流分摊）",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "TODO-confirm: 请 Amazon 渠道财务 owner 确认"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "amazon_stop_loss_roas_2d": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=amazon_stop_loss_roas_2d]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 207,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "广告花费",
+      "description": "Amazon 站内外引流失控时的单广告执行止血底线（1.0x），与 ACOS 考核口径分离。",
+      "formula_expr": "IF channel == 'amazon_halo' AND spend >= stoploss_spend_tcpl_mult * TCPL AND ROAS < amazon_stop_loss_roas_2d -> Pause",
+      "governance_state": "shadow_audit",
+      "id": "amazon_stop_loss_roas_2d",
+      "name": "Amazon 单广告止血 ROAS 线",
+      "numerator": "广告收入",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 Amazon 投放负责人确认；amazon_ppc.py:40-41 同时折叠 7d 与 14d sales，未声明统一窗口",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "TODO-confirm: 请 Amazon 渠道财务 owner 确认"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "amazon_target_roas": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=amazon_target_roas]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 237,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "同名反向重复口径：广告费率 Amazon 15–20%（≈ROAS>5）与 OGSM 绿灯 4.0（ACOS 25%）刻意维持双口径并存（CONFLICTS#C21）"
+      ],
+      "denominator": "广告花费（ROAS）；销售额（ACOS）",
+      "description": "Amazon 目标 ACOS <= 25% 对应的等价 ROAS 基准线（1 / 0.25 = 4.0x）。",
+      "formula_expr": "ACOS = 1 / ROAS <= 25% <=> ROAS >= amazon_target_roas",
+      "governance_state": "shadow_audit",
+      "id": "amazon_target_roas",
+      "name": "Amazon 站内外考核 ROAS（对应 ACOS<=25%）",
+      "numerator": "销售额（ROAS）；广告费（ACOS）",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 Amazon 投放负责人确认 7d vs 14d 考核窗口",
+        "cost_scope": "media_only",
+        "currency": "TODO-confirm: 请 Amazon 渠道财务 owner 确认跨站点 ACOS/ROAS 汇总结算币种",
+        "tax_included": "TODO-confirm: 请 Amazon 渠道财务 owner 确认销售额是否含税"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "ceo_cac_ceiling_rmb": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_cac_ceiling_rmb]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 69,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "指针错配：parameter_schema.py:79 source 指向 C2（实为 L4 细分诊断数据门槛），CAC 口径裁决在 CONFLICTS.md:42 的 C20",
+        "与外部 USD CPA/CAC 分子范围+币种+统计窗口不同，不可直接换算比较（CONFLICTS#C20）"
+      ],
+      "denominator": "New_Customers（新客成交数）",
+      "description": "公司级新客获取成本上限（150.0 RMB，含广告费 + GTM 推广费），同时作为孕早中期引流蓄水款最高获客锚点。",
+      "formula_expr": "(Ad_Spend + GTM_Spend) / New_Customers <= ceo_cac_ceiling_rmb",
+      "governance_state": "shadow_audit",
+      "id": "ceo_cac_ceiling_rmb",
+      "name": "全口径新客 CAC 天花板",
+      "numerator": "Ad_Spend + GTM_Spend（广告费 + GTM 推广费：达人寄样、素材制作与代理分摊）",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 CEO 口径 owner 确认；内部卡标注监控频率=周（momcozy-internal-metrics.md:38），非归因窗口",
+        "cost_scope": "media_plus_gtm",
+        "currency": "RMB",
+        "tax_included": "TODO-confirm: 请 CEO 口径 owner 确认 GTM_Spend 是否含税"
+      },
+      "unit": "RMB",
+      "value_type": "float"
+    },
+    "ceo_ltv_cac_min_ratio": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_ltv_cac_min_ratio]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 99,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "LTV credit 另一处独立实现同一 3.0 阈值：AD-Growth/ad_growth/budget_constitution.py:287"
+      ],
+      "denominator": "Full_CAC_RMB",
+      "description": "校验获客投入产出的长期健康度（3.0x）；仅当 LTV 达标且 LTV/CAC >= 3.0 时允许引流款执行低首单 ROAS 策略。",
+      "formula_expr": "Expected_180d_LTV_RMB / Full_CAC_RMB >= ceo_ltv_cac_min_ratio",
+      "governance_state": "shadow_audit",
+      "id": "ceo_ltv_cac_min_ratio",
+      "name": "LTV / CAC 最低倍数",
+      "numerator": "Expected_180d_LTV_RMB（economics.py:100 另含 amazon_halo_multiplier 派生版）",
+      "qualifiers": {
+        "attribution_window": "180d_ltv",
+        "cost_scope": "media_plus_gtm",
+        "currency": "RMB",
+        "tax_included": "TODO-confirm: 随 LTV 与 CAC 各自口径，请 CEO 口径 owner 确认"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "ceo_ltv_min_rmb": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_ltv_min_rmb]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 84,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "1（乘积型指标，需 CRM 建模）",
+      "description": "衡量孕妈从首单（哺乳文胸/孕妇枕）到产后复购（吸奶器/温奶器/储奶袋）的 180 天全周期贡献价值底线（600.0 RMB）。",
+      "formula_expr": "SKU_180d_LTV_RMB >= ceo_ltv_min_rmb",
+      "governance_state": "shadow_audit",
+      "id": "ceo_ltv_min_rmb",
+      "name": "180 天用户生命周期价值 LTV 基准",
+      "numerator": "客单价 * 购买频次 * 毛利率 * 生命周期（年）",
+      "qualifiers": {
+        "attribution_window": "180d_ltv",
+        "cost_scope": "N/A",
+        "currency": "RMB",
+        "tax_included": "TODO-confirm: 请 CRM/BP owner 确认客单价是否含税"
+      },
+      "unit": "RMB",
+      "value_type": "float"
+    },
+    "ceo_roas_green_min": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_roas_green_min]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 39,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "compute_aggregate_roas",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 45,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "CONFLICTS#C19",
+          "locator_kind": "markdown_table_row",
+          "path": "docs/knowledge/ad-agent-qa/CONFLICTS.md",
+          "pinned_line": 41,
+          "repo": "AD-Agent"
+        }
+      ],
+      "conflict_flags": [
+        "双口径并列：内部考核 4.0 vs 外部诊断参考 2.2–4.5x，CONFLICTS#C19 已裁决维持双口径，引用必须带限定词（CONFLICTS.md:41）",
+        "同键不同口径旁路：AD-Growth/ad_growth/trigger_hub.py:371 硬编码 platform_roas >= 4.0 未读取 runtime_config",
+        "分母币种数量级差异：见 CONFLICTS#C22（CONFLICTS.md:44）"
+      ],
+      "denominator": "SUM(ABS(total_ad_cost))（含品牌投入的全口径广告费绝对值；ETL 对负数支出取绝对值）",
+      "description": "全域及主力渠道健康绿灯门槛（4.0x）；多广告汇总必须先加总销售额再除以花费绝对值加总，严禁对单条 ROAS 求算术平均。",
+      "disambiguation_group": "roas_reporting_caliber_group",
+      "formula_expr": "SUM(sales_amount) / SUM(ABS(total_ad_cost)) >= ceo_roas_green_min",
+      "governance_state": "shadow_audit",
+      "id": "ceo_roas_green_min",
+      "name": "广告支出回报率 ROAS（CEO 驾驶舱全口径绿灯线）",
+      "numerator": "SUM(sales_amount)（销售额）",
+      "qualifier_badge": "CEO考核RMB全口径",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 CEO 口径 owner 确认 ROAS 考核的归因窗口；代码侧仅见日监控频率（频率=日，非窗口）",
+        "cost_scope": "all_marketing",
+        "currency": "RMB",
+        "tax_included": "TODO-confirm: 请 CEO 口径 owner 确认 SUM(sales_amount) 是否为含税销售额"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "ceo_roas_yellow_min": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_roas_yellow_min]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 54,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "SUM(ABS(total_ad_cost))",
+      "description": "介于黄灯线（3.0x）与绿灯线（4.0x）之间为黄色观察区；严格低于该值触发 CEO 驾驶舱 RED_CRITICAL 红灯预警。",
+      "formula_expr": "SUM(sales_amount) / SUM(ABS(total_ad_cost)) < ceo_roas_yellow_min -> RED_CRITICAL",
+      "governance_state": "shadow_audit",
+      "id": "ceo_roas_yellow_min",
+      "name": "ROAS 黄灯警戒线",
+      "numerator": "SUM(sales_amount)",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 CEO 口径 owner 确认",
+        "cost_scope": "all_marketing",
+        "currency": "RMB",
+        "tax_included": "TODO-confirm: 同 ceo_roas_green_min，请 CEO 口径 owner 确认"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "g5_hook_3s_min_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=g5_hook_3s_min_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 498,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "SUM(Impressions)",
+      "description": "母婴短视频前 3 秒视觉停顿能力基准（>=25.0%）；低于该值且 Link CTR 低时触发只换前 3 秒视觉钩子处方。",
+      "formula_expr": "(SUM(Plays_3s) / SUM(Impressions)) * 100 >= g5_hook_3s_min_pct",
+      "governance_state": "enforced",
+      "id": "g5_hook_3s_min_pct",
+      "name": "G5 视频前 3 秒播放率（Hook Rate）基准",
+      "numerator": "SUM(3s_Video_Plays)",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "N/A"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "g5_link_ctr_min_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=g5_link_ctr_min_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 513,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "指针错配：parameter_schema.py:523 source 指向 C3（样本量/学习期分档），CTR 基准线裁决实为 CONFLICTS.md:26 的 C4",
+        "双口径已裁决：CONFLICTS#C4 确认链接/素材级 >=0.8% 为主口径，S7 3-7% 为账户级聚合参考"
+      ],
+      "denominator": "SUM(Impressions)",
+      "description": "严格链接点击率业务主口径（>=0.80%，区别于包含点赞评论的 3%-7% 账户级全点击率）。",
+      "formula_expr": "(SUM(Link_Clicks) / SUM(Impressions)) * 100 >= g5_link_ctr_min_pct",
+      "governance_state": "enforced",
+      "id": "g5_link_ctr_min_pct",
+      "name": "G5 销售目标链接点击率（Link CTR）基准",
+      "numerator": "SUM(Link_Clicks)",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "N/A"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "g6_atc_rate_min_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=g6_atc_rate_min_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 588,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "SUM(Landing_Page_Views)",
+      "description": "落地页浏览用户发起加购的最低意向底线（>=3.0%），用于区分商详页承接问题与结账/医保路径漏损。",
+      "formula_expr": "(SUM(Adds_To_Cart) / SUM(Landing_Page_Views)) * 100 >= g6_atc_rate_min_pct",
+      "governance_state": "enforced",
+      "id": "g6_atc_rate_min_pct",
+      "name": "G6 加购率（ATC / LPV）意向底线",
+      "numerator": "SUM(Adds_To_Cart)",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "N/A"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "g6_lpv_rate_min_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=g6_lpv_rate_min_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 573,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "SUM(Link_Clicks)",
+      "description": "点击广告链接后真正渲染到达落地页的比例底线（>=70.0%）；低于该值优先排查首屏加载性能，严禁误关好素材。",
+      "formula_expr": "(SUM(Landing_Page_Views) / SUM(Link_Clicks)) * 100 >= g6_lpv_rate_min_pct",
+      "governance_state": "enforced",
+      "id": "g6_lpv_rate_min_pct",
+      "name": "G6 落地页到达率（LPV / Link Click）底线",
+      "numerator": "SUM(Landing_Page_Views)",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "N/A"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "gtm_overhead_ratio": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=gtm_overhead_ratio]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 24,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "指针错配：parameter_schema.py:34 source 指向 C18（实为营销预算占营收%口径），与 GTM 附加费率非同一比值（CONFLICTS.md:40）"
+      ],
+      "denominator": "Media_Spend_USD（纯媒体花费基准）",
+      "description": "区分外部纯广告费 CPA 与 CEO 全口径 CAC 的附加费率（默认 0.12），在纯媒体花费之上叠加达人寄样、素材制作与代理分摊。",
+      "formula_expr": "Full_CAC_RMB = (Media_Spend_USD * (1 + gtm_overhead_ratio) * usd_to_rmb_fx) / New_Customers",
+      "governance_state": "shadow_audit",
+      "id": "gtm_overhead_ratio",
+      "name": "CEO 全口径 GTM 推广附加费率",
+      "numerator": "GTM_Spend（达人寄样、素材制作与代理分摊加总）",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请数据/BI owner 确认 GTM 费用分摊归因周期",
+        "cost_scope": "media_plus_gtm",
+        "currency": "USD_TO_RMB",
+        "tax_included": "TODO-confirm: 请 CEO 口径 owner 确认 GTM 费用是否含税"
+      },
+      "unit": "比例(0-1)",
+      "value_type": "ratio"
+    },
+    "l0_purchase_eq_halt_min": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=l0_purchase_eq_halt_min]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 408,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "CONFLICTS#C1 已裁决 EQ<4=P0 为主口径（S6 G 树 EQ<6 判为笔误）；注意勿与 trigger_hub.py:371 的 ROAS 4.0 混淆"
+      ],
+      "denominator": "1（0-10 分制事件质量评分）",
+      "description": "CAPI/Pixel 购买事件匹配质量分底线（<4.0 分触发 P0_HALT_FROZEN 冻结一切调价与关停；健康值 >=8.0）。",
+      "formula_expr": "IF purchase_eq < l0_purchase_eq_halt_min -> P0_HALT_FROZEN",
+      "governance_state": "enforced",
+      "id": "l0_purchase_eq_halt_min",
+      "name": "G1 Purchase 事件质量 EQ 熔断底线",
+      "numerator": "Pixel/CAPI 回传数据与广告归因匹配质量评分",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "N/A"
+      },
+      "unit": "分(0-10)",
+      "value_type": "score"
+    },
+    "sgcs_offsite_roas_unverified": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "137\\.45",
+          "locator_kind": "regex_anchor",
+          "path": "docs/knowledge/ad-agent-qa/cards/business-context/sgcs-ads-efficiency-review.md",
+          "pinned_line": 46,
+          "repo": "AD-Agent"
+        }
+      ],
+      "conflict_flags": [
+        "源卡片明示『站外 ROAS 虚高（费用归因不全），不能直接当结论』（sgcs-ads-efficiency-review.md:43,88）"
+      ],
+      "denominator": "Offsite_Tracked_Ad_Fee_RMB（仅部分入账的站外广告费，缺红人/PR 分摊）",
+      "description": "sgcs-ads-efficiency-review.md:43 登记的站外 ROAS（US 137.45x / UK 166.33x / FR 57.57x），因站外费用归因不全导致严重虚高，未签核前在公共/Bot 面强制隔离。",
+      "formula_expr": "Offsite_Attributed_Sales_RMB / Offsite_Tracked_Ad_Fee_RMB",
+      "governance_state": "hold_pending_signoff",
+      "id": "sgcs_offsite_roas_unverified",
+      "name": "SGCS 站外归因不全虚高 ROAS（禁止外露待签核）",
+      "numerator": "Offsite_Attributed_Sales_RMB（站外归因销售额）",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 站外跨渠道归因窗口未核实",
+        "cost_scope": "media_only",
+        "currency": "RMB",
+        "tax_included": "TODO-confirm: 站外费用归因不全，待财务补齐分母前严禁作为决策依据"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "sgcs_roas_rmb_media_only": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "1\\.60.*13\\.65",
+          "locator_kind": "regex_anchor",
+          "path": "docs/knowledge/ad-agent-qa/cards/business-context/sgcs-ads-efficiency-review.md",
+          "pinned_line": 28,
+          "repo": "AD-Agent"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "CONFLICTS#C22",
+          "locator_kind": "markdown_table_row",
+          "path": "docs/knowledge/ad-agent-qa/CONFLICTS.md",
+          "pinned_line": 44,
+          "repo": "AD-Agent"
+        }
+      ],
+      "conflict_flags": [
+        "与报告 A 美元全推广费口径（US 1.60x）分母范围及币种均不同，CONFLICTS#C22 要求对外汇报前必须显式标注限定徽章"
+      ],
+      "denominator": "Pure_Media_Ad_Spend_RMB（纯平台媒体广告花费，不含 GTM/素材/线下，US ¥54.7M）",
+      "description": "AD-Agent SGCS 专题报告 B 口径：人民币原始销售额除以纯平台广告费（2025-04~2026-03 US 实测 ¥831M / ¥54.7M = 13.65x，US 消毒器品类 15.2x）。",
+      "disambiguation_group": "roas_reporting_caliber_group",
+      "formula_expr": "Raw_Sales_RMB / Pure_Media_Ad_Spend_RMB",
+      "governance_state": "shadow_audit",
+      "id": "sgcs_roas_rmb_media_only",
+      "name": "SGCS 营销效率洞察 ROAS（报告 B · 人民币纯广告费口径）",
+      "numerator": "Raw_Sales_RMB（人民币原始销售额，US ¥831M）",
+      "qualifier_badge": "RMB纯广告费口径",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 SGCS 数据 owner 确认 2025-04~2026-03 投放宽表的转化归因窗口",
+        "cost_scope": "media_only",
+        "currency": "RMB",
+        "tax_included": "TODO-confirm: 请 SGCS 财务 owner 确认报告 B ¥831M 原始销售额是否含税"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "sgcs_roas_usd_all_promo": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "1\\.60.*13\\.65",
+          "locator_kind": "regex_anchor",
+          "path": "docs/knowledge/ad-agent-qa/cards/business-context/sgcs-ads-efficiency-review.md",
+          "pinned_line": 28,
+          "repo": "AD-Agent"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "CONFLICTS#C22",
+          "locator_kind": "markdown_table_row",
+          "path": "docs/knowledge/ad-agent-qa/CONFLICTS.md",
+          "pinned_line": 44,
+          "repo": "AD-Agent"
+        }
+      ],
+      "conflict_flags": [
+        "与报告 B 人民币纯广告费口径（US 13.65x）相差近一个数量级，CONFLICTS#C22 已裁决维持双口径并列，严禁无徽章裸引"
+      ],
+      "denominator": "Total_Promotion_Spend_USD（总推广费：纯广告费 + GTM 推广 + 素材 + 线下，US $95.07M）",
+      "description": "AD-Agent SGCS 专题报告 A 口径：美元销售额除以含 GTM 推广、素材制作与线下分摊的总推广费（2025-04~2026-03 US 实测 $151.75M / $95.07M = 1.60x）。",
+      "disambiguation_group": "roas_reporting_caliber_group",
+      "formula_expr": "Sales_USD / Total_Promotion_Spend_USD",
+      "governance_state": "shadow_audit",
+      "id": "sgcs_roas_usd_all_promo",
+      "name": "SGCS 营销投放效率 ROAS（报告 A · 美元全推广费口径）",
+      "numerator": "Sales_USD（美元销售额，US $151.75M）",
+      "qualifier_badge": "USD全推广费口径",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 SGCS 数据 owner 确认 2025-04~2026-03 投放宽表的转化归因窗口",
+        "cost_scope": "media_plus_gtm",
+        "currency": "USD",
+        "tax_included": "TODO-confirm: 请 SGCS 财务 owner 确认报告 A 美元销售额是否已剔除销售税与 VAT"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "shopify_min_margin_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=shopify_min_margin_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 147,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "source 指向 paid-media-strategy，其 35% 原语境为受众渗透率而非毛利率（SKILL.md:20）"
+      ],
+      "denominator": "销售额（毛利率隐含分母）",
+      "description": "独立站扣除折扣后允许的最低产品毛利率（40.0%）；低于此线自动拦截破价折扣，改推医保 0 元领或组合包。",
+      "formula_expr": "Base_Margin_Pct - Discount_Pct >= shopify_min_margin_pct",
+      "governance_state": "shadow_audit",
+      "id": "shopify_min_margin_pct",
+      "name": "Shopify 渠道最低净毛利红线",
+      "numerator": "扣除折扣后的产品毛利",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "TODO-confirm: 请 DTC 财务 owner 确认 Base_Margin% 是否基于不含税销售额"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "shopify_stop_loss_roas_2d": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=shopify_stop_loss_roas_2d]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 132,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "指针错配：parameter_schema.py:142 source 指向 C1（EQ P0 阈值），止血线实为 CONFLICTS.md:37 的 C15",
+        "标量与派生公式差异：CONFLICTS#C15 声明『<0.7x（盈亏平衡×0.7）』为派生量，代码取绝对常量 0.70；内部卡 :56 记 M9 盈亏平衡×0.7 应≈1.25"
+      ],
+      "denominator": "广告花费（USD）",
+      "description": "与内部 4.0 考核口径隔离：单条广告跑满 7 天且花费 >= 1.5x TCPL 后，ROAS 低于 0.70x 触发 P0_2D_ROAS_STOPLOSS 止血关停。",
+      "formula_expr": "IF days >= 7 AND spend >= 1.5 * TCPL AND ROAS < shopify_stop_loss_roas_2d -> P0_2D_ROAS_STOPLOSS",
+      "governance_state": "shadow_audit",
+      "id": "shopify_stop_loss_roas_2d",
+      "name": "Shopify 单广告执行止血 ROAS 线",
+      "numerator": "广告归因收入（USD）",
+      "qualifiers": {
+        "attribution_window": "2d_window",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "TODO-confirm: 请 DTC 财务 owner 确认广告平台回传收入含税口径"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "shopify_target_roas": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=shopify_target_roas]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 117,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "渠道基准冲突：内部卡 :56 写字典渠道基准 Shopify ROAS 3.0，而本目标为 4.0",
+        "TCPL 双公式之一：economics.py:91 用 effective_aov_usd / target_roas"
+      ],
+      "denominator": "广告花费（USD 纯媒体费）",
+      "description": "独立站 Meta 付费流量主力款目标 ROAS（4.0x），在 economics.py 中用于反推非引流 SKU 的目标获客成本锚点 TCPL。",
+      "formula_expr": "TCPL_USD = Effective_AOV_USD / shopify_target_roas",
+      "governance_state": "shadow_audit",
+      "id": "shopify_target_roas",
+      "name": "Shopify DTC 目标考核 ROAS",
+      "numerator": "销售额（Effective_AOV_USD 对应订单收入）",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请投放负责人确认；meta_preflight.py:161 的 7d1d 为命名 token，非本指标窗口定义",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "TODO-confirm: 请 DTC 财务 owner 确认 AOV 是否含税；budget_constitution.py:9-10 仅说明 EU 剥 VAT、NA 保 pre-tax USD"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "tcpl_anchor_usd": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_sku_economics_gate",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 65,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "calibrate_tcpl_three_step",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/budget_constitution.py",
+          "pinned_line": 223,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "CONFLICTS#C24",
+          "locator_kind": "markdown_table_row",
+          "path": "docs/knowledge/ad-agent-qa/CONFLICTS.md",
+          "pinned_line": 46,
+          "repo": "AD-Agent"
+        }
+      ],
+      "conflict_flags": [
+        "已核实双公式 53.33% 差集：同输入 M9（AOV $269.99, GM 56%）下 economics.py:91 得 $67.50，budget_constitution.py:279 得 $103.50；meta_preflight.py:216 直接取后者写进 Campaign 名",
+        "有效 AOV 口径不一致：economics.py:83 扣 proposed_discount_pct，budget_constitution.py:274 扣 refund_rate_pct (6.5%)",
+        "未知 SKU 静默回落不一致：economics.py:72 回落 M9，budget_constitution.py:260 与 kb_bridge.py:303 回落 M5"
+      ],
+      "denominator": "target_roas（公式 A 非引流分支）或 1（公式 B 乘积型）",
+      "description": "Meta Campaign 命名 [TCPLxx] 与自动化止损规则的核心获客成本锚点；当前 economics.py（M9 $67.50）与 budget_constitution.py（M9 $103.50）两套公式相差 +53.33%，锁定 shadow_audit 待拍板。",
+      "disambiguation_group": "tcpl_calculation_group",
+      "formula_expr": "Formula_A: Effective_AOV_USD / target_roas vs Formula_B: Effective_AOV * max(0.02, gm - net_m)",
+      "governance_state": "shadow_audit",
+      "id": "tcpl_anchor_usd",
+      "name": "目标获客成本锚点 TCPL（两公式并存总锚点）",
+      "numerator": "Effective_AOV_USD（或乘以毛利率允许份额）",
+      "qualifier_badge": "TCPL双公式待裁决总锚点",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请投放一号位与 DTC 财务一号位拍板 CONFLICTS#C24 唯一公式及归因窗口",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "pre_tax"
+      },
+      "unit": "USD",
+      "value_type": "float"
+    },
+    "tcpl_constitution_step1_real_usd": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "calibrate_tcpl_three_step",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/budget_constitution.py",
+          "pinned_line": 223,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "build_and_validate_meta_preflight",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/meta_preflight.py",
+          "pinned_line": 148,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "meta_preflight.py:216 绕过 economics.py 直接调用本公式生成 [TCPL104] 标签，若与 S25 赛马槽位规划混用将导致止损预算放大 53.33%"
+      ],
+      "denominator": "1（乘积型财务净贡献推导）",
+      "description": "budget_constitution.py:274-279 三步校准 Step 1 口径：税后净 AOV 扣除 6.5% 退款率后乘以可容忍毛利空间（GM 56% - 目标净利率 15% = 41%），M9 实得 $252.44 * 0.41 = $103.50。",
+      "disambiguation_group": "tcpl_calculation_group",
+      "formula_expr": "round(net_of_tax_aov * (1 - refund_r) * max(0.02, gm - net_m), 2)",
+      "governance_state": "shadow_audit",
+      "id": "tcpl_constitution_step1_real_usd",
+      "name": "TCPL 派生口径 B（budget_constitution.py step1_real_tcpl · M9 $103.50）",
+      "numerator": "Effective_AOV_After_Refund（M9 = $252.44）* Allowable_Margin（0.41）",
+      "qualifier_badge": "财务净毛利校准TCPL(M9=$103.50)",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请财务与投放一号位拍板 CONFLICTS#C24（M9 $103.50 比 economics.py $67.50 高出 +53.33%，当前被 meta_preflight.py:216 直接写入 Campaign 名）",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "pre_tax"
+      },
+      "unit": "USD",
+      "value_type": "float"
+    },
+    "tcpl_economics_target_roas_usd": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_sku_economics_gate",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 65,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "与 budget_constitution.py step1_real_tcpl（M9 $103.50）相差 -$36.00（基准差 53.33%），待 CONFLICTS#C24 财务/投放一号位拍板"
+      ],
+      "denominator": "shopify_target_roas（4.0x）",
+      "description": "economics.py:88-91 口径：非引流主力款按 Effective_AOV_USD / shopify_target_roas 计算（M9: $269.99 / 4.0 = $67.50）；引流款取毛利额与 CEO CAC 上限折算美元之较小值。",
+      "disambiguation_group": "tcpl_calculation_group",
+      "formula_expr": "round(effective_aov_usd / target_roas, 2)",
+      "governance_state": "shadow_audit",
+      "id": "tcpl_economics_target_roas_usd",
+      "name": "TCPL 派生口径 A（economics.py 目标 ROAS 倒推 · M9 $67.50）",
+      "numerator": "Effective_AOV_USD（AOV * (1 - proposed_discount_pct/100)，M9 = $269.99）",
+      "qualifier_badge": "目标ROAS倒推TCPL(M9=$67.50)",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请投放一号位确认该 $67.50 口径是否仅用于预算槽位规划而禁止写入自动化关停规则",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "TODO-confirm: 请 DTC 财务一号位确认 economics.py aov_usd 是否为税前且是否需同步扣减 6.5% 退款率"
+      },
+      "unit": "USD",
+      "value_type": "float"
+    },
+    "tiktok_min_margin_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=tiktok_min_margin_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 192,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "销售额（净毛利率隐含分母）",
+      "description": "扣除达人佣金与活动折扣后的净毛利硬红线（20.0%）；M5 当前 16.7% 触碰此锁自动封禁破价折扣。",
+      "formula_expr": "TT_Net_Margin_Pct - Discount_Pct < tiktok_min_margin_pct -> MARGIN_REDLINE_LOCK",
+      "governance_state": "shadow_audit",
+      "id": "tiktok_min_margin_pct",
+      "name": "TikTok Shop 净毛利硬红线",
+      "numerator": "净毛利（已扣达人佣金、活动折扣）",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "N/A",
+        "tax_included": "TODO-confirm: 请 TikTok 渠道财务 owner 确认净毛利计税口径"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "tiktok_stop_loss_roas_2d": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=tiktok_stop_loss_roas_2d]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 177,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "广告花费",
+      "description": "TikTok 高佣金低毛利结构下的强制单广告止血底线（1.20x，花费 >= 1.5x TCPL 触发关停）。",
+      "formula_expr": "IF channel == 'tiktok_shop' AND spend >= 1.5 * TCPL AND ROAS < tiktok_stop_loss_roas_2d -> Pause",
+      "governance_state": "shadow_audit",
+      "id": "tiktok_stop_loss_roas_2d",
+      "name": "TikTok 单广告止血 ROAS 线",
+      "numerator": "广告收入",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 TikTok 投放负责人确认（键名含 2d，仓内无显式窗口声明）",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "TODO-confirm: 请 TikTok 渠道财务 owner 确认"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "tiktok_target_roas": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=tiktok_target_roas]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 162,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "渠道双口径：字典渠道基准 TikTok ROAS 2.5（现状参考线）vs OGSM 整改目标 8.0，CONFLICTS#C21 已裁决维持双口径并列",
+        "与 S107 会议口径 ROS 8–10 待对齐，见 CONFLICTS#C28"
+      ],
+      "denominator": "广告花费",
+      "description": "针对 TikTok 现状（ROAS 6.2 / 净毛利 16.7%）设定的 OGSM 盈利整改目标（8.0x），严格约束 TikTok 渠道 TCPL。",
+      "formula_expr": "TCPL_TT_USD = Effective_AOV_USD / tiktok_target_roas",
+      "governance_state": "shadow_audit",
+      "id": "tiktok_target_roas",
+      "name": "TikTok Shop 整改目标 ROAS",
+      "numerator": "销售额",
+      "qualifiers": {
+        "attribution_window": "TODO-confirm: 请 TikTok 投放负责人确认；内部卡 :54 写监控频率=周，非归因窗口",
+        "cost_scope": "media_only",
+        "currency": "USD",
+        "tax_included": "TODO-confirm: 请 TikTok 渠道财务 owner 确认销售额含税口径"
+      },
+      "unit": "x",
+      "value_type": "ratio"
+    },
+    "usd_to_rmb_fx": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=usd_to_rmb_fx]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 9,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "重复字面量：AD-Growth/ad_growth/economics.py:8 USD_TO_RMB_FX = 7.20（导出默认别名）",
+        "上游 source 标注 C2/C18 错配，跨币种分母对账实对应 CONFLICTS#C22（CONFLICTS.md:44）"
+      ],
+      "denominator": "USD（Spend_USD）",
+      "description": "用于 Meta 平台执行口径（USD 纯媒体费）与 CEO 驾驶舱全口径（RMB 含 GTM 费）跨币种对账的结算汇率（默认 7.20）。",
+      "formula_expr": "Spend_RMB = Spend_USD * usd_to_rmb_fx ; Spend_USD = Spend_CNY / usd_to_rmb_fx",
+      "governance_state": "enforced",
+      "id": "usd_to_rmb_fx",
+      "name": "美元兑人民币结算汇率",
+      "numerator": "RMB（Spend_RMB）",
+      "qualifiers": {
+        "attribution_window": "N/A",
+        "cost_scope": "N/A",
+        "currency": "USD_TO_RMB",
+        "tax_included": "N/A"
+      },
+      "unit": "RMB/USD",
+      "value_type": "float"
+    }
+  },
+  "domain_id": "ad_performance_attribution",
+  "entities_and_crosswalks": {
+    "crosswalks": {
+      "cw_ad_agent_card_stage_visibility": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "StagePolicy.visible_in",
+            "locator_kind": "ast_func",
+            "path": "src/kb_bot/domain.py",
+            "pinned_line": 41,
+            "repo": "AD-Agent"
+          }
+        ],
+        "difference_note": "AD-Agent Web/MCP 服务层（service.py:84）已调 StagePolicy.visible_in 拦截 27 张 hold_pending_signoff 卡，但飞书 Bot（kb.py:106）直接 rglob 全量加载存在泄漏缺口。",
+        "entity_id": "KnowledgeCard",
+        "external_system": "AD-Agent",
+        "external_term": "status (review | hold_pending_signoff | stable | draft)",
+        "granularity": "卡片签核阶段状态",
+        "id": "cw_ad_agent_card_stage_visibility",
+        "internal_term": "StagePolicy.visible_in",
+        "match_precision": "narrow"
+      },
+      "cw_ad_agent_conflict_pointer": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "CONFLICTS#C1",
+            "locator_kind": "markdown_table_row",
+            "path": "docs/knowledge/ad-agent-qa/CONFLICTS.md",
+            "pinned_line": 23,
+            "repo": "AD-Agent"
+          }
+        ],
+        "entity_id": "ConflictRecord",
+        "external_system": "AD-Agent",
+        "external_term": "CONFLICTS#C* / ad:term:* / ad:rule:*",
+        "granularity": "冲突与规则注册指针",
+        "id": "cw_ad_agent_conflict_pointer",
+        "internal_term": "conflict_binding.conflict_id",
+        "match_precision": "exact"
+      },
+      "cw_ad_agent_graph_jsonld_id": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "ad:KnowledgeAsset",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/kb_bridge.py",
+            "pinned_line": 446,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "AD-Growth kb_bridge.py:442 投递 staging 图谱节点使用键 'id'，而 AD-Agent graph/tools/validate.py 校验读取 '@id'，跨仓交换须显式映射键名。",
+        "entity_id": "KnowledgeCard",
+        "external_system": "AD-Agent",
+        "external_term": "@id (card:<cluster>/<file>.md)",
+        "granularity": "知识图谱节点主键",
+        "id": "cw_ad_agent_graph_jsonld_id",
+        "internal_term": "id",
+        "match_precision": "narrow"
+      },
+      "cw_amazon_7d_14d_sales_fold": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "7daytotalsales",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/amazon_ppc.py",
+            "pinned_line": 40,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "amazon_ppc.py:40-41 将 7 天与 14 天两套归因窗口列折叠进同一内部词 sales/orders，窗口口径未做区分（待数据 owner 确认标准窗口）。",
+        "entity_id": "AttributionOrder",
+        "external_system": "Amazon",
+        "external_term": "7daytotalsales / 14daytotalsales / 7daytotalorders / 14daytotalorders",
+        "granularity": "归因窗口销售额与订单列",
+        "id": "cw_amazon_7d_14d_sales_fold",
+        "internal_term": "sales, orders",
+        "match_precision": "broad"
+      },
+      "cw_amazon_acos_inverse_roas": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "PARAMETER_SCHEMA[key=amazon_target_roas]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/parameter_schema.py",
+            "pinned_line": 237,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "ACOS = 广告费/销售额×100% 为 ROAS 倒数（ACOS<=25% <=> ROAS>=4.0），且与内部字典 Amazon 广告费率 15-20% 刻意保持考核/约束双线并列（CONFLICTS#C21）。",
+        "entity_id": "AdCampaign",
+        "external_system": "Amazon",
+        "external_term": "ACOS / 广告费率",
+        "granularity": "财务效率指标",
+        "id": "cw_amazon_acos_inverse_roas",
+        "internal_term": "amazon_target_roas",
+        "match_precision": "derived"
+      },
+      "cw_amazon_ad_group_name": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_COLUMN_ALIASES",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/amazon_ppc.py",
+            "pinned_line": 22,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "amazon_ppc.py:29,143 使用独立内部字段 ad_group_name，未与 Meta CSV 解析器的 adset_name 归一合并。",
+        "entity_id": "AdSet",
+        "external_system": "Amazon",
+        "external_term": "adgroupname / 广告组名称",
+        "granularity": "AdGroup",
+        "id": "cw_amazon_ad_group_name",
+        "internal_term": "ad_group_name",
+        "match_precision": "narrow"
+      },
+      "cw_amazon_asin_to_sku": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "\"sku\":\\s*\"sku_code\"",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/amazon_ppc.py",
+            "pinned_line": 60,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "\"asin\"",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/order_reconciler.py",
+            "pinned_line": 140,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "Amazon 报表以子体 ASIN 标识商品（order_reconciler.py:140；amazon_ppc.py:60），多个颜色/套装 ASIN 聚合映射至单一内部规范 sku_code，不可反向一比一还原。",
+        "entity_id": "SKU",
+        "external_system": "Amazon",
+        "external_term": "asin / sku (e.g. B0756FCPPN)",
+        "granularity": "ASIN / Seller SKU",
+        "id": "cw_amazon_asin_to_sku",
+        "internal_term": "sku_code, asin",
+        "match_precision": "narrow"
+      },
+      "cw_amazon_campaign_name": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_COLUMN_ALIASES",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/amazon_ppc.py",
+            "pinned_line": 22,
+            "repo": "AD-Growth"
+          }
+        ],
+        "entity_id": "AdCampaign",
+        "external_system": "Amazon",
+        "external_term": "campaignname / 广告活动名称",
+        "granularity": "Campaign",
+        "id": "cw_amazon_campaign_name",
+        "internal_term": "campaign_name",
+        "match_precision": "exact"
+      },
+      "cw_google_ad_hierarchy_unmapped": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "Google_Shopping",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/budget_constitution.py",
+            "pinned_line": 139,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "两仓仅含 Google SERP 关键词监测与 budget_constitution.py 的 Google_Shopping/Google_EU 预算键，无广告组层级字段。",
+        "entity_id": "AdSet",
+        "external_system": "Google",
+        "external_term": "TODO-confirm: 两仓未接入 Google Ads 导出表字段",
+        "granularity": "广告对象层级（Campaign/AdGroup/Ad）",
+        "id": "cw_google_ad_hierarchy_unmapped",
+        "internal_term": "TODO-confirm: 严禁编造映射",
+        "match_precision": "unmapped"
+      },
+      "cw_google_paid_serp_connector": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "monid_paid_google_serp",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/data_catalog.py",
+            "pinned_line": 81,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "仅覆盖 Google 搜索结果页品牌词竞价与竞品广告监测（data_catalog.py:81），并非 Google Ads 账户内部消耗报表。",
+        "entity_id": "AdCreative",
+        "external_system": "Google",
+        "external_term": "monid_paid_google_serp / litescrape_serp",
+        "granularity": "Paid SERP 竞品广告快照",
+        "id": "cw_google_paid_serp_connector",
+        "internal_term": "connector_id",
+        "match_precision": "narrow"
+      },
+      "cw_google_pmax_unmapped": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "PMax",
+            "locator_kind": "regex_anchor",
+            "path": "docs/knowledge/ad-agent-qa/glossary.md",
+            "pinned_line": 93,
+            "repo": "AD-Agent"
+          }
+        ],
+        "difference_note": "AD-Agent glossary.md:93 仅将 Google PMax 与 TikTok SPC / Meta ASC 并列解释黑盒托管机制，代码侧尚无 PMax 实例结构。",
+        "entity_id": "AdCampaign",
+        "external_system": "Google",
+        "external_term": "PMax (Performance Max)",
+        "granularity": "全托管投放产品",
+        "id": "cw_google_pmax_unmapped",
+        "internal_term": "TODO-confirm: 待投放负责人确认是否引入内部字段",
+        "match_precision": "unmapped"
+      },
+      "cw_meta_ad_id": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "COLUMN_PATTERNS[\"ad_id\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/meta_csv_parser.py",
+            "pinned_line": 41,
+            "repo": "AD-Growth"
+          }
+        ],
+        "entity_id": "AdCreative",
+        "external_system": "Meta",
+        "external_term": "ad.name / ad.id / ad_id",
+        "granularity": "Ad",
+        "id": "cw_meta_ad_id",
+        "internal_term": "ad_id",
+        "match_precision": "exact"
+      },
+      "cw_meta_adset_name": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "COLUMN_PATTERNS[\"adset_name\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/meta_csv_parser.py",
+            "pinned_line": 56,
+            "repo": "AD-Growth"
+          }
+        ],
+        "entity_id": "AdSet",
+        "external_system": "Meta",
+        "external_term": "adset.name / adset_name",
+        "granularity": "AdSet",
+        "id": "cw_meta_adset_name",
+        "internal_term": "adset_name",
+        "match_precision": "exact"
+      },
+      "cw_meta_attr_window_token": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "ATTR_WINDOWS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/meta_preflight.py",
+            "pinned_line": 35,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "仅为拼入 Meta AdSet 名称的 attr_token（meta_preflight.py:161,191），不代表财务/CEO 驾驶舱指标的真实核算归因窗口。",
+        "entity_id": "AdSet",
+        "external_system": "Meta",
+        "external_term": "7d1d / 1dClick",
+        "granularity": "归因窗口命名标签",
+        "id": "cw_meta_attr_window_token",
+        "internal_term": "attribution_window",
+        "match_precision": "narrow"
+      },
+      "cw_meta_budget_type": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "BUDGET_TYPES",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/meta_preflight.py",
+            "pinned_line": 32,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "CBO 与 ASC 预算控制权在 Campaign 层，而 ABO 预算下沉在 AdSet 层（meta_preflight.py:158；terms.json ad:term:cbo）。",
+        "entity_id": "AdCampaign",
+        "external_system": "Meta",
+        "external_term": "CBO / ABO / ASC",
+        "granularity": "预算类型",
+        "id": "cw_meta_budget_type",
+        "internal_term": "budget_type",
+        "match_precision": "narrow"
+      },
+      "cw_meta_campaign_name": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "COLUMN_PATTERNS[\"campaign_name\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/meta_csv_parser.py",
+            "pinned_line": 62,
+            "repo": "AD-Growth"
+          }
+        ],
+        "entity_id": "AdCampaign",
+        "external_system": "Meta",
+        "external_term": "campaign.name / campaign_name",
+        "granularity": "Campaign",
+        "id": "cw_meta_campaign_name",
+        "internal_term": "campaign_name",
+        "match_precision": "exact"
+      },
+      "cw_meta_platform_purchases_vs_l0": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "COLUMN_PATTERNS[\"purchases\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/meta_csv_parser.py",
+            "pinned_line": 169,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "Meta 平台自报转化含多触点视图归因重叠及约 20% 隐私欠归因偏差，不等价于 Shopify L0 去重且剔除取消/退款后的真实净订单（需经 order_reconciler G2 核对，差异 >30% 触发 P0-HALT）。",
+        "entity_id": "AttributionOrder",
+        "external_system": "Meta",
+        "external_term": "purchases / revenue (Pixel + CAPI)",
+        "granularity": "平台归因转化与收入列",
+        "id": "cw_meta_platform_purchases_vs_l0",
+        "internal_term": "purchases, revenue",
+        "match_precision": "broad"
+      },
+      "cw_meta_pool_tag": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "POOL_TAGS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/meta_preflight.py",
+            "pinned_line": 29,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "仅表征 Meta S105 Campaign 首段资金池隔离标签，严禁与 Ad 层状态标签 [TESTING]/[WINNER]/[HOLD] 或 economics 渠道枚举合并（meta_preflight.py:4-5）。",
+        "entity_id": "AdCampaign",
+        "external_system": "Meta",
+        "external_term": "[TEST] / [SCALE] / [RETARGET]",
+        "granularity": "资金池标签",
+        "id": "cw_meta_pool_tag",
+        "internal_term": "pool",
+        "match_precision": "narrow"
+      },
+      "cw_shopify_dtc_channel_key": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_get_channel_rules",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/economics.py",
+            "pinned_line": 11,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "economics.py 渠道键 shopify_dtc 专指独立站 Meta 付费社媒引流经济模型，与 causal_incrementality.py 的 meta_scaling 及 budget_constitution.py 的 Meta_DTC/Meta_EU 枚举域不同。",
+        "entity_id": "AdCampaign",
+        "external_system": "Shopify",
+        "external_term": "shopify_dtc",
+        "granularity": "渠道规则键",
+        "id": "cw_shopify_dtc_channel_key",
+        "internal_term": "channel",
+        "match_precision": "narrow"
+      },
+      "cw_shopify_l0_net_order": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "ORDER_COL_PATTERNS[\"order_id\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/order_reconciler.py",
+            "pinned_line": 27,
+            "repo": "AD-Growth"
+          }
+        ],
+        "entity_id": "AttributionOrder",
+        "external_system": "Shopify",
+        "external_term": "Name / Order ID / Financial Status / Net sales",
+        "granularity": "Orders Detail / Analytics CSV",
+        "id": "cw_shopify_l0_net_order",
+        "internal_term": "order_id, sales_amount",
+        "match_precision": "exact"
+      },
+      "cw_shopify_utm_paid_referrer": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "ORDER_COL_PATTERNS[\"utm_or_source\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/order_reconciler.py",
+            "pinned_line": 82,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "由 order_reconciler 通过 META_REFERRER_RE 正则从订单来源字段派生 Meta 付费订单子集，受浏览器隐私拦截影响不等同于广告后台点击归因。",
+        "entity_id": "AttributionOrder",
+        "external_system": "Shopify",
+        "external_term": "utm_source / referring site / sales channel",
+        "granularity": "流量来源归因列",
+        "id": "cw_shopify_utm_paid_referrer",
+        "internal_term": "utm_or_source",
+        "match_precision": "derived"
+      },
+      "cw_tiktok_ad_hierarchy_unmapped": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "tikhub_tiktok_creative_center",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/provider_clients.py",
+            "pinned_line": 102,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "两仓目前仅有 TikTok Creative Center 竞品素材与渠道级 OGSM 汇总，无投放账户 Campaign/AdGroup 字段导出，遵循零杜撰纪律显式留空。",
+        "entity_id": "AdSet",
+        "external_system": "TikTok",
+        "external_term": "TODO-confirm: 两仓未接入 TikTok Ads 账户对象层导出源",
+        "granularity": "广告对象层级（Campaign/AdGroup/Ad）",
+        "id": "cw_tiktok_ad_hierarchy_unmapped",
+        "internal_term": "TODO-confirm: 严禁编造 ad_group_id 映射",
+        "match_precision": "unmapped"
+      },
+      "cw_tiktok_channel_keys": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TikTok_Shop",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/budget_constitution.py",
+            "pinned_line": 139,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "economics.py:24 使用 tiktok_shop，而 budget_constitution.py:139,141 按市场拆为 TikTok_Shop 与 TikTok_UK_EU，跨模块命名与区域粒度不一致。",
+        "entity_id": "AdCampaign",
+        "external_system": "TikTok",
+        "external_term": "tiktok_shop / TikTok_Shop / TikTok_UK_EU",
+        "granularity": "渠道与区域预算键",
+        "id": "cw_tiktok_channel_keys",
+        "internal_term": "channel",
+        "match_precision": "broad"
+      },
+      "cw_tiktok_creative_center_id": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "aweme_id",
+            "locator_kind": "regex_anchor",
+            "path": "ad_growth/provider_clients.py",
+            "pinned_line": 91,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "provider_clients.py:91 提取自 TikHub Creative Center 公开素材 ID，并非 TikTok Ads Manager 内部在投广告 ad_id（待数据 owner 确认不可混作投放主键）。",
+        "entity_id": "AdCreative",
+        "external_system": "TikTok",
+        "external_term": "id / aweme_id / ad_archive_id",
+        "granularity": "公开素材库条目（非账户投放层）",
+        "id": "cw_tiktok_creative_center_id",
+        "internal_term": "ad_id",
+        "match_precision": "narrow"
+      },
+      "cw_tiktok_spark_ads": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "/terms[id=ad:term:spark-ads]",
+            "locator_kind": "json_pointer",
+            "path": "docs/knowledge/ad-agent-qa/graph/schema/terms.json",
+            "repo": "AD-Agent"
+          }
+        ],
+        "difference_note": "TikTok 专属达人原生视频授权码推广形态（ad:term:spark-ads），保留平台原语义，不可与 Meta Advantage+ 或普通硬广混用。",
+        "entity_id": "AdCreative",
+        "external_system": "TikTok",
+        "external_term": "Spark Ads / is_spark_ads",
+        "granularity": "原生授权广告格式",
+        "id": "cw_tiktok_spark_ads",
+        "internal_term": "provider_raw_kind, creator_type",
+        "match_precision": "narrow"
+      }
+    },
+    "entities": {
+      "AdCampaign": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "CAMPAIGN_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/meta_preflight.py",
+            "pinned_line": 19,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "投放顶层预算与资金池隔离容器（如 Meta S105 [TEST]/[SCALE]/[RETARGET]_[TCPLxx] 系列或 Amazon PPC Campaign）。",
+        "id": "AdCampaign",
+        "key_fields": [
+          "campaign_name",
+          "channel"
+        ],
+        "kind": "ad_hierarchy_l1",
+        "label": "广告系列 (Ad Campaign)"
+      },
+      "AdCreative": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "AD_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/meta_preflight.py",
+            "pinned_line": 23,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "最小投放诊断与赛马启停单元，包含改名不变的平台数字主键 ad_id、跨池追踪素材号 AD###(vN)? 及状态标签 [TESTING]/[WINNER]/[HOLD]。",
+        "id": "AdCreative",
+        "key_fields": [
+          "ad_id",
+          "material_id"
+        ],
+        "kind": "ad_hierarchy_l3",
+        "label": "广告素材与投放实例 (Ad Creative)"
+      },
+      "AdSet": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "ADSET_RE",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/meta_preflight.py",
+            "pinned_line": 22,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "受众定向、版位与归因窗口 token 承载层（Meta AdSet；Amazon 对应独立字段 ad_group_name；TikTok/Google 暂无账户级导出源）。",
+        "id": "AdSet",
+        "key_fields": [
+          "adset_name"
+        ],
+        "kind": "ad_hierarchy_l2",
+        "label": "广告组 (AdSet / AdGroup)"
+      },
+      "AttributionOrder": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "parse_third_party_orders_csv",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/order_reconciler.py",
+            "pinned_line": 147,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "区分广告平台自报归因转化（Meta Pixel/CAPI purchases、Amazon 7d/14d orders）与 Shopify/ERP L0 去重扣退真实净订单。",
+        "id": "AttributionOrder",
+        "key_fields": [
+          "order_id"
+        ],
+        "kind": "transaction_fact",
+        "label": "归因与三方对账订单 (Attribution & L0 Order)"
+      },
+      "ConflictRecord": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "CONFLICTS#C19",
+            "locator_kind": "markdown_table_row",
+            "path": "docs/knowledge/ad-agent-qa/CONFLICTS.md",
+            "pinned_line": 41,
+            "repo": "AD-Agent"
+          }
+        ],
+        "description": "AD-Agent CONFLICTS.md 登记的 C1–C30 跨源口径差异与飞书裁决台状态（resolved / clarified / pending）。",
+        "id": "ConflictRecord",
+        "key_fields": [
+          "conflict_id"
+        ],
+        "kind": "governance_record",
+        "label": "跨源口径冲突裁决记录 (Conflict Ledger Row)"
+      },
+      "KnowledgeCard": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "list_cards",
+            "locator_kind": "ast_func",
+            "path": "src/kb_ops/web/service.py",
+            "pinned_line": 67,
+            "repo": "AD-Agent"
+          }
+        ],
+        "description": "AD-Agent 策展知识卡（共 115 张），按 status（stable/review/draft/hold_pending_signoff）受 StagePolicy.visible_in 门禁约束。",
+        "id": "KnowledgeCard",
+        "key_fields": [
+          "path",
+          "status"
+        ],
+        "kind": "knowledge_asset",
+        "label": "广告治理知识卡 (KB Card)"
+      },
+      "SKU": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_SKU_PROFILES[\"M9\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/runtime_config.py",
+            "pinned_line": 27,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "Momcozy 核心母婴投放产线主键（M9 / M5 / S12_PRO / AIR_1 / V2 / JELLY_BRA），承载 AOV、毛利率、库存率与 180 天 LTV 参数；未知 SKU 严禁静默回落。",
+        "id": "SKU",
+        "key_fields": [
+          "sku_code"
+        ],
+        "kind": "product_master",
+        "label": "规范商品单元 (Canonical SKU)"
+      }
+    }
+  },
+  "epistemic_summary": {
+    "draft_count": 0,
+    "enforced_count": 15,
+    "fact_count": 2,
+    "hold_pending_signoff_count": 2,
+    "shadow_audit_count": 24,
+    "supplied_policy_count": 12
+  },
+  "forbidden_bypasses": {
+    "bypass_ad_agent_kb_bot_unfiltered_rglob": {
+      "debt_status": "tracked_debt",
+      "description": "AD-Agent/src/kb_bot/kb.py:106 _load_card_sections 未经 StagePolicy.visible_in 过滤直接 cards_dir.rglob(\"*.md\") 导致 27 张 hold_pending_signoff 卡混入飞书 Bot 索引",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**"
+      ],
+      "file_glob": "src/kb_bot/kb.py",
+      "id": "bypass_ad_agent_kb_bot_unfiltered_rglob",
+      "max_allowed_occurrences": 1,
+      "pattern": "cards_dir\\.rglob\\(\"\\*\\.md\"\\)",
+      "pattern_kind": "regex",
+      "repo": "AD-Agent"
+    },
+    "bypass_ad_growth_daily_budget_1500": {
+      "debt_status": "tracked_debt",
+      "description": "AD-Growth 生产代码（app.py / daily_patrol.py / ad_growth/*.py）散落的 1500.0 日预算硬编码字面量棘轮（排除测试与虚拟环境后实测 19 处，严禁新增第 20 处）",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**",
+        "venv/**",
+        "__pycache__/**"
+      ],
+      "file_glob": "**/*.py",
+      "id": "bypass_ad_growth_daily_budget_1500",
+      "max_allowed_occurrences": 19,
+      "pattern": "1500.0",
+      "pattern_kind": "ast_literal",
+      "repo": "AD-Growth"
+    },
+    "bypass_ad_growth_unknown_sku_fallback": {
+      "debt_status": "tracked_debt",
+      "description": "AD-Growth 中 meta_preflight.py:194 与 kb_bridge.py:303,607 对未知/缺失 SKU 静默回落 \"M5\"/\"M9\" 旁路（实测 3 处；接线 Fail-Closed 后递减清零）",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**"
+      ],
+      "file_glob": "ad_growth/*.py",
+      "id": "bypass_ad_growth_unknown_sku_fallback",
+      "max_allowed_occurrences": 3,
+      "pattern": "(_slug_token\\(sku_code,\\s*\"M[59]\"|if\\s+hits\\s+else\\s*\"M[59]\"|compliance_sku_code\\s+or\\s*\"M[59]\")",
+      "pattern_kind": "regex",
+      "repo": "AD-Growth"
+    },
+    "bypass_meta_preflight_step1_real_tcpl": {
+      "debt_status": "tracked_debt",
+      "description": "AD-Growth/ad_growth/meta_preflight.py:216 未经 C24 双口径门禁直接取 calibrate_tcpl_three_step(...)[\"steps\"][\"step1_real_tcpl\"] 写入 Campaign 名旁路",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**"
+      ],
+      "file_glob": "ad_growth/meta_preflight.py",
+      "id": "bypass_meta_preflight_step1_real_tcpl",
+      "max_allowed_occurrences": 1,
+      "pattern": "calibrate_tcpl_three_step\\([^\\n]*\\)\\[\"steps\"\\]\\[\"step1_real_tcpl\"\\]",
+      "pattern_kind": "regex",
+      "repo": "AD-Growth"
+    },
+    "bypass_trigger_hub_hardcoded_roas_4": {
+      "debt_status": "tracked_debt",
+      "description": "AD-Growth/ad_growth/trigger_hub.py:371 绕过 runtime_config 与本体锁直接硬编码 platform_roas >= 4.0 旁路（接线后须清零至 0）",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**"
+      ],
+      "file_glob": "ad_growth/trigger_hub.py",
+      "id": "bypass_trigger_hub_hardcoded_roas_4",
+      "max_allowed_occurrences": 1,
+      "pattern": "platform_roas\\s*>=\\s*4\\.0",
+      "pattern_kind": "regex",
+      "repo": "AD-Growth"
+    }
+  },
+  "item_sha256": {
+    "AdCampaign": "041e88b832fcf5c9ba708f5567ad6a0e42a1162e815d2ab76351accd0817b376",
+    "AdCreative": "d1dbde10882248fb2d246a6e553f39cc7adee36948beed85aa089d3c486ddf28",
+    "AdSet": "3be7a4ff048ed9e379a0d6fb72f251a1e05abb24d2d18227e45a2099633870e1",
+    "AttributionOrder": "585075afc9ab2337893bfbc7105509caef1f6e87bf6389689f2da1e4670c6b0d",
+    "ConflictRecord": "369a492e7ecdb6d17bfed98084bb68cc7ef7cf275b0ea4ae1d77697b4eaa1525",
+    "KnowledgeCard": "be2c30144b1de52c4388d3202587d7504aec25df56aee40caf4828a113c71507",
+    "SKU": "86bc54ae50fb6edd9d586402323f8c661200a2e4cc22cd2c9d6506508451e89f",
+    "amazon_min_margin_pct": "5f6de977110b95e78003fbf56d086a4efeaa4f414ef773a1c3d183adaadc6a05",
+    "amazon_stop_loss_roas_2d": "cd06817e47d9fb635b3a2d30bd4c48312320ad2bc2189da9e168b981fa8b355e",
+    "amazon_target_roas": "3d9f96d14083c1e45ef7a47eceed6d882d4ebc598b389c7da463cffc418193b0",
+    "bypass_ad_agent_kb_bot_unfiltered_rglob": "5104bcbf58b471307563292b52d10178416906fd288a2cbe27201a06ead84eeb",
+    "bypass_ad_growth_daily_budget_1500": "b75a5e8048a2c6dd47ad6005fd622230426424aa7d7d20274805c2759b0b2405",
+    "bypass_ad_growth_unknown_sku_fallback": "34de0b1cef14575477cec8bef7dce73dd7e46b6f8b1a2e3b090563d8a8983445",
+    "bypass_meta_preflight_step1_real_tcpl": "c279c65d3799af15f481f188ea3cd4397b136235bd6c0ba844ba6b018667ca98",
+    "bypass_trigger_hub_hardcoded_roas_4": "b923b7788016d712efc1dbb7ac1be0a3b84417714cb7490759f7f6e966a4cd88",
+    "ceo_cac_ceiling_rmb": "e2de8f7411d74885dd0e890c30189cb54deacb115c98fd39645e57f4cbaf6143",
+    "ceo_ltv_cac_min_ratio": "e9181fb64bb5a805f4a91114e0167d3e8a6c8c7eaef1799524f97a74930c10ce",
+    "ceo_ltv_min_rmb": "74b56e785d1f0b222f50ea991f034d709c8521ea5c673b5ab1ebbafd5b7220e9",
+    "ceo_roas_green_min": "9c2c1a01b13c9956ddd40739146ba0ef6339bf3938187f35a75092acc8bb68cf",
+    "ceo_roas_yellow_min": "0a0ec3eb43e45fecc8fcf4f9f01c9c2ed04e64b458cef6ce56cc8e917631b053",
+    "cw_ad_agent_card_stage_visibility": "530ca138fc782316febfe277a1daba4d7ac27285dec7812604fab54ea00a2395",
+    "cw_ad_agent_conflict_pointer": "f1adc61649d1a696b5068235642e96ea126c0284f9d01380eeb9f404d6a2213c",
+    "cw_ad_agent_graph_jsonld_id": "97ca1e7bef6a4efa8dfce937fe9c3c112c7eac7eeb1fba951c96c294dfd76c50",
+    "cw_amazon_7d_14d_sales_fold": "705f03361f02e0c818eb9df833e09009d00e4cec60373d266942c8329aadbd61",
+    "cw_amazon_acos_inverse_roas": "e349b5c7bff9479a90044de10eb41c315b28be9470d27a9306a4061429abd30a",
+    "cw_amazon_ad_group_name": "3cac6bc94eaa475bf6c6e3d23c4e7fa2dd72a2711db3c7a26036febc6857651b",
+    "cw_amazon_asin_to_sku": "de1d55d01ecd23dc00041fcfdf5de13e7684cd8ec3080ee370c30890267eefef",
+    "cw_amazon_campaign_name": "d8eeecee9212235fff93094538499999e6058374870f0b6f73f554bd4f94e47a",
+    "cw_google_ad_hierarchy_unmapped": "e8b8584497a4322323758e2a4f4c2f5b08a5dcaf9dc4d61155de8c637054e04c",
+    "cw_google_paid_serp_connector": "d713748b83e7a3d42b8638b4a6692ec5528f7ad27b379614a2c6dfedb868fc73",
+    "cw_google_pmax_unmapped": "4167095b1a6b95a45a9b273889a4f6dfa8a1ed44dd9290b4ca999092ccf7ef7d",
+    "cw_meta_ad_id": "2ace4ae7730eaaa83e9b05167e4596edcd0f96b9b5382002b08830c7eb2624e2",
+    "cw_meta_adset_name": "a3d960e42604b1e175d9c6abe0458a3dbdd2d218741b97121b14f9df2669ba26",
+    "cw_meta_attr_window_token": "4e3e826758de10c1600be459c70f9fb1e302c3332cbe42b60ca3cf912c6706bc",
+    "cw_meta_budget_type": "163765bb6320cc3ab92541f4cdead6e66b12fa3786978606482a3240206d451b",
+    "cw_meta_campaign_name": "482451af31bcb97ea1d11aa11fdf8e14dfc4a5026990a5ab3d6be08a052aa696",
+    "cw_meta_platform_purchases_vs_l0": "eadeefb686999441a43e18ff89e5833758212fbbe2d77c7475bda4206159b9f0",
+    "cw_meta_pool_tag": "62536777c487304d3b444b03f0a57c073b7fd98dc031a2a669aa09022a3c6666",
+    "cw_shopify_dtc_channel_key": "2e124dd8136e20a3020dc308da6dc48362d6ff87a9c6ac2d4b8c93f03df0de92",
+    "cw_shopify_l0_net_order": "c6c5b75248dbe30a630823a85fc831a4ee9032d7d4a0e4165c1920c6932b1ee1",
+    "cw_shopify_utm_paid_referrer": "b73aba3fb5a2907e90f8f877a00cf84974da989583788209d4226b8036b566ca",
+    "cw_tiktok_ad_hierarchy_unmapped": "0db64bf9aa8bb2063c4a0a11754728f99d028313439313e84969d3ea9dda3695",
+    "cw_tiktok_channel_keys": "035b3e2893d16796fd20b9408c7b7249556b69405c32a7cba944db59fce5d52e",
+    "cw_tiktok_creative_center_id": "09d322829047c2bed8b3694f4d3799e8dd89b35d68a3e28ab9fe91079776379a",
+    "cw_tiktok_spark_ads": "a2dd2a36eb578b63615ef55c2316cbe8d0e3fd1aabab79ff1a12a78745f432ec",
+    "g5_hook_3s_min_pct": "80ffb9b670c4208c68aeba554dff84e8f04ca634256ef6f990eee44b7b216be0",
+    "g5_link_ctr_min_pct": "23c4993d440f58976bb9a0fec626a213c9b7f7331e8529174184785d4bff1e24",
+    "g6_atc_rate_min_pct": "baeef4ed06238e2ba8cb5223a0f7c18632bd747be7d890b211dd323636059daf",
+    "g6_lpv_rate_min_pct": "4d9c45b3c6ff1fffba7fdc9b5ad39efe0487ee449cd83d9251be193b8e4bb0b9",
+    "gate_data_hub_budget_breaker": "d465bb5cb92abb910cd998d9b5aafd14f03888dc2e21a4b39039a1cd37cc113d",
+    "gate_feishu_bot_kb_retriever": "e867fef5ef2b373ef41a94c837045ecde262bc44def05309adc4f052df2d8c82",
+    "gate_meta_preflight_campaign_guard": "5b3477291475f74372e36021e3f5121884345f5e9bd71a30f2873e73be081337",
+    "gate_trigger_hub_roas_check": "e6497f7c835ba27dbb2dc91e020bc9132617615df874143d09d2e1ee2815ceaf",
+    "gtm_overhead_ratio": "2223d2c4a1c2e814e663266b1a54361284a68c18ea0c113f013e85a79e947548",
+    "l0_purchase_eq_halt_min": "ff6e536a25f0e8bbe0f283cb5e3158c177b231a52333157deb539c6f6ad64186",
+    "policy_aggregate_roas_ratio_of_sums": "d301e06e466ec8c2b0c9e3d73765c874e91863e78edbdd7aebb68c2489e7040c",
+    "policy_ceo_cac_ceiling_rmb": "26e8742ae8c1978978d692b3772edefa5cabf9415df545c89a07b76e2a06ea6f",
+    "policy_ceo_roas_green_min": "815a3d344cb38fcee963cab67b2f1350578eee04127a8fa52e6033097989bd59",
+    "policy_ceo_roas_yellow_min": "7b9c31187bc46e4f4955029479118740f3ec9c4671d0b72d60bea8ea60e92cc2",
+    "policy_data_hub_daily_cap": "d599b945800636ae7fbf784131b8c3f190dc1801bf71b0629fa1564a8fa26b42",
+    "policy_data_hub_monthly_cap_v6": "e75fa0f633d08cde9a7d28406d57015ab3c5caf0277cc23fb1ac8ad4beed32e5",
+    "policy_data_hub_per_run_cap": "65fb4cfcf86b766f5154524f3059f7cc8049c075f2917f8c4ea03c0a498056a9",
+    "policy_g5_link_ctr_min": "7f7fe8d55f35f53d3e72f3494b6a7a0a103040da64de0adf6aa8896e88bbfa6b",
+    "policy_kb_hold_card_isolation": "e640f8955226800eae5b0573531313a1381ba3a2d9b04cd21c5e416aff082529",
+    "policy_p0_2d_roas_stoploss": "afaa9da598a0f91a8869594d44a7ce48d8ff13919eb95a28b06e949796e9cbe6",
+    "policy_safe_5d_scale_step_pct": "59205c0ee142753a5293cc6014c520a9c897941e1f87c168648694595a02a9d7",
+    "policy_tcpl_c24_formula_signoff": "2a30556bcb25d0faea521a6a4b6cecaebf162486eeaa04d46919efa0f85bcc5d",
+    "policy_unknown_sku_fail_closed": "d9c0bb96b6d759c5039a503f54099e0c04f65ff835cc9bc069698be24b8ad93a",
+    "policy_usd_to_rmb_fx_settlement": "9238cdf434a230f30ecef0dcbdb3a7d1ee498538af46d193125602bbfa05bbe6",
+    "sgcs_offsite_roas_unverified": "71c41badeb9c6e60a57530afa30278eedb5cc49ee6f9d48f33856ca414f378ac",
+    "sgcs_roas_rmb_media_only": "e5eba7cc1a839b92c7e3b4dce4928d599285df0aaae1d1e8e7039bae86649ef6",
+    "sgcs_roas_usd_all_promo": "68578ed8d8643fa5dd90c1655a4576eb85c42a4d53c7930aabd955eb890831c6",
+    "shopify_min_margin_pct": "aa912cfec4da6a8936f38fcba99dac653a97638271202fa2dc595d43ae2bd175",
+    "shopify_stop_loss_roas_2d": "d977d871839cededf96d6e3ad4b84345aafb224ec212a99eeea74e009d590750",
+    "shopify_target_roas": "69067a08065d8116b177eca3e8b51fdca4bf11cc046b0a3cba766b0bbd33cc3d",
+    "tcpl_anchor_usd": "d2a0687fcdd4f8c56b538790bd18d3c48de159575d8838387e31540348ecba22",
+    "tcpl_constitution_step1_real_usd": "b069f9b1705f61230932b1849c03095edb74d3745b2d9e744e8dc66764e2c815",
+    "tcpl_economics_target_roas_usd": "4ad97bb149b510c20c000cfe943413ac97aafee3f9297c29590dcf4e46182f43",
+    "tiktok_min_margin_pct": "4ffc1a8f9d566f7d2481f17c99a1a08fcf762278271e138a970498f0a00a1cc2",
+    "tiktok_stop_loss_roas_2d": "9d23afac1dd57d34762fbd9eac22efb7583f8a0bf00a0cc5ca2a687e06805277",
+    "tiktok_target_roas": "053b8374f13ac0c87ee59067f3133fa369782fb57b6f9414b201b72826005184",
+    "usd_to_rmb_fx": "8df570738697f5fee3282fc03146f3a5b4eeafe31997806747cafbb1b7b568d9"
+  },
+  "lock_version": "ontokit.lock/v1",
+  "manifest": {
+    "asof": "2026-12-19",
+    "domain_id": "ad_performance_attribution",
+    "owners": [
+      "ad-growth-platform-owner",
+      "ad-agent-kb-owner",
+      "dtc-finance-owner"
+    ],
+    "qualifier_profile": "ad_performance_attribution",
+    "schema_version": "ontokit.domain/v1",
+    "target_repos": [
+      {
+        "notes": "锚定本地 pyproject.toml v5.0.1 生产基线（Data Hub 单次上限 $0.50 / 单日上限 $5.00），并声明远端 v6.0.0-beta1 月度预算上限 $220.0 前向兼容契约",
+        "repo": "AD-Growth",
+        "verified_rev": "4029f0f"
+      },
+      {
+        "notes": "锚定 T-W4-07 / T-W9-03 知识库基线：115 张知识卡（88 张 review + 27 张 hold_pending_signoff）及 CONFLICTS.md C1–C30 跨源冲突台账",
+        "repo": "AD-Agent",
+        "verified_rev": "b1a8a3a"
+      }
+    ],
+    "title": "AD-Growth × AD-Agent 广告投放归因与预算治理语义域"
+  },
+  "mcp_resources": {
+    "ontology://ad_performance_attribution/action-gates": {
+      "count": 4
+    },
+    "ontology://ad_performance_attribution/calibers": {
+      "excluded_hold_ids": [
+        "sgcs_offsite_roas_unverified"
+      ],
+      "exported_count": 26
+    },
+    "ontology://ad_performance_attribution/crosswalks": {
+      "count": 25
+    },
+    "ontology://ad_performance_attribution/policies": {
+      "excluded_hold_ids": [
+        "policy_tcpl_c24_formula_signoff"
+      ],
+      "exported_count": 13
+    }
+  },
+  "policies": {
+    "policy_aggregate_roas_ratio_of_sums": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "tiktok_shop",
+          "amazon_halo",
+          "amazon_ppc"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "compute_aggregate_roas",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 45,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "epistemic_kind": "fact",
+      "governance_state": "enforced",
+      "id": "policy_aggregate_roas_ratio_of_sums",
+      "name": "多广告聚合 ROAS 必须先求和再相除的数学不变量",
+      "rule_kind": "derived_formula",
+      "unit": "math_identity",
+      "value": "SUM(sales_amount) / SUM(ABS(total_ad_cost))"
+    },
+    "policy_ceo_cac_ceiling_rmb": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "tiktok_shop",
+          "amazon_halo"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_cac_ceiling_rmb]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 69,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C20",
+        "expected_topic_keywords": [
+          "CAC 口径",
+          "150",
+          "GTM"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Growth/ad_growth/parameter_schema.py:79 (raw source='momcozy-internal-metrics / C2' mispointed to C2 L4细分诊断数据门槛)"
+      },
+      "conflict_flags": [
+        "历史冲突编号指错已修正：上游 parameter_schema.py:79 source 误写 C2（实为 L4 细分诊断数据门槛），真实 CAC 口径裁决在 CONFLICTS.md:42#C20"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_ceo_cac_ceiling_rmb",
+      "name": "CEO 全口径新客 CAC 硬上限",
+      "owner": "ceo-cockpit-owner",
+      "review_cycle_days": 90,
+      "rule_kind": "threshold_max",
+      "unit": "RMB",
+      "value": 150.0
+    },
+    "policy_ceo_roas_green_min": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "amazon_halo",
+          "tiktok_shop"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_roas_green_min]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 39,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "synthesize_cross_domain_trigger_hub",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/trigger_hub.py",
+          "pinned_line": 27,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C19",
+        "expected_topic_keywords": [
+          "ROAS 健康阈值",
+          "内部考核口径",
+          "4.0"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Growth/ad_growth/parameter_schema.py:49 (source='momcozy-internal-metrics' -> AD-Agent/docs/knowledge/ad-agent-qa/CONFLICTS.md:41)"
+      },
+      "conflict_flags": [
+        "CONFLICTS#C19 已裁决内部考核 4.0x 与外部诊断 2.2-4.5x 双口径并列；trigger_hub.py:371 硬编码 4.0 须收口至本策略"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_ceo_roas_green_min",
+      "name": "CEO 驾驶舱全口径 ROAS 绿灯准入阈值",
+      "owner": "ceo-cockpit-owner",
+      "review_cycle_days": 90,
+      "rule_kind": "threshold_min",
+      "unit": "x",
+      "value": 4.0
+    },
+    "policy_ceo_roas_yellow_min": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "amazon_halo",
+          "tiktok_shop"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=ceo_roas_yellow_min]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 54,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C19",
+        "expected_topic_keywords": [
+          "ROAS 健康阈值",
+          "3.0"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Growth/ad_growth/parameter_schema.py:64 (source='momcozy-internal-metrics' -> CONFLICTS.md:41)"
+      },
+      "conflict_flags": [],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_ceo_roas_yellow_min",
+      "name": "CEO 驾驶舱全口径 ROAS 黄灯红线阈值",
+      "owner": "ceo-cockpit-owner",
+      "review_cycle_days": 90,
+      "rule_kind": "threshold_min",
+      "unit": "x",
+      "value": 3.0
+    },
+    "policy_data_hub_daily_cap": {
+      "applies_to_scope": {
+        "surfaces": [
+          "data_hub_mcp_tools",
+          "data_router"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "DEFAULT_POLICY[\"daily_workspace_cap_usd\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/data_hub_store.py",
+          "pinned_line": 22,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_data_hub_daily_cap",
+      "name": "Data Hub 付费采集单日工作区总预算熔断上限",
+      "owner": "ad-growth-platform-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "threshold_max",
+      "unit": "USD",
+      "value": 5.0
+    },
+    "policy_data_hub_monthly_cap_v6": {
+      "applies_to_scope": {
+        "surfaces": [
+          "data_hub_mcp_tools",
+          "data_router"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "planned_target",
+          "locator_expr": "DEFAULT_POLICY[\"monthly_workspace_cap_usd\"]",
+          "locator_kind": "ast_dict_key",
+          "note": "v5.0.1 -> v6.0.0-beta1 前向兼容探针：合入前维持 shadow_audit，不阻断 v5.0.1 独立校验",
+          "path": "ad_growth/data_hub_store.py",
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "v5.0.1 本地 DEFAULT_POLICY 仅含单次 $0.50 与单日 $5.00，月度 $220.0 上限以 planned_target 锚定 v6.0.0-beta1 演进分支"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "shadow_audit",
+      "id": "policy_data_hub_monthly_cap_v6",
+      "name": "Data Hub 付费采集月度预算总上限（v6.0.0-beta1 演进契约）",
+      "owner": "ad-growth-platform-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "threshold_max",
+      "unit": "USD",
+      "value": 220.0
+    },
+    "policy_data_hub_per_run_cap": {
+      "applies_to_scope": {
+        "surfaces": [
+          "data_hub_mcp_tools",
+          "data_router"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "DEFAULT_POLICY[\"per_run_cap_usd\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/data_hub_store.py",
+          "pinned_line": 22,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_data_hub_per_run_cap",
+      "name": "Data Hub 付费采集单次运行成本硬上限",
+      "owner": "ad-growth-platform-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "threshold_max",
+      "unit": "USD",
+      "value": 0.5
+    },
+    "policy_g5_link_ctr_min": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc"
+        ],
+        "surfaces": [
+          "meta_8gate_diagnosis"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=g5_link_ctr_min_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 513,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C4",
+        "expected_topic_keywords": [
+          "CTR 基准线",
+          "0.8%",
+          "链接/素材级"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Growth/ad_growth/parameter_schema.py:523 (raw source='meta-diagnosis-metrics / CONFLICTS C3' mispointed to C3 样本量/学习期分档)"
+      },
+      "conflict_flags": [
+        "历史冲突编号指错已修正：上游 parameter_schema.py:523 原 source 误指 C3（样本量/学习期分档），CTR 口径裁决在 CONFLICTS.md:26#C4"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_g5_link_ctr_min",
+      "name": "G5 销售目标链接级 CTR 诊断准入线",
+      "owner": "meta-creative-ops-owner",
+      "review_cycle_days": 60,
+      "rule_kind": "threshold_min",
+      "unit": "%",
+      "value": 0.8
+    },
+    "policy_kb_hold_card_isolation": {
+      "applies_to_scope": {
+        "surfaces": [
+          "web_workbench",
+          "mcp_server",
+          "feishu_bot"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "StagePolicy.visible_in",
+          "locator_kind": "ast_func",
+          "path": "src/kb_bot/domain.py",
+          "pinned_line": 41,
+          "repo": "AD-Agent"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "list_cards",
+          "locator_kind": "ast_func",
+          "path": "src/kb_ops/web/service.py",
+          "pinned_line": 67,
+          "repo": "AD-Agent"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "_load_card_sections",
+          "locator_kind": "ast_func",
+          "path": "src/kb_bot/kb.py",
+          "pinned_line": 101,
+          "repo": "AD-Agent"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "ad:rule:hitl-gate",
+        "expected_topic_keywords": [
+          "HITL",
+          "确认"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json:19"
+      },
+      "conflict_flags": [
+        "实盘缺口：AD-Agent Web/MCP（service.py:84）已通过 StagePolicy.visible_in 拦截 27 张 hold_pending_signoff 卡，但飞书 Bot（src/kb_bot/kb.py:106）直接 rglob 全量 115 张入索引"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_kb_hold_card_isolation",
+      "name": "知识库 27 张 hold_pending_signoff 待签核卡片全消费面隔离铁律",
+      "owner": "ad-agent-kb-owner",
+      "review_cycle_days": 14,
+      "rule_kind": "visibility_filter",
+      "unit": "card_visibility_policy",
+      "value": {
+        "blocked_cards_baseline": 27,
+        "blocked_statuses": [
+          "hold_pending_signoff"
+        ],
+        "enforced_surfaces": [
+          "web_workbench",
+          "mcp_server",
+          "feishu_bot"
+        ],
+        "retained_cards_internal": 88,
+        "total_cards_baseline": 115
+      }
+    },
+    "policy_p0_2d_roas_stoploss": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=shopify_stop_loss_roas_2d]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 132,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C15",
+        "expected_topic_keywords": [
+          "ROAS 止血线",
+          "0.7x",
+          "盈亏平衡"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Growth/ad_growth/parameter_schema.py:142 (raw source='CONFLICTS.md C1 (外部执行止血口径)' mispointed to C1 EQ事件质量)"
+      },
+      "conflict_flags": [
+        "历史冲突编号指错已修正：上游 parameter_schema.py:142 原 source 误指 C1（EQ P0 阈值），真实止血线为 CONFLICTS.md:37#C15",
+        "绝对标量 vs 派生系数差异：代码实现为绝对标量 0.70，而 CONFLICTS#C15 注明『<0.7x（盈亏平衡×0.7）』，按内部卡 M9 盈亏平衡反推×0.7≈1.25，锁定 shadow_audit 待投放负责人复核"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "shadow_audit",
+      "id": "policy_p0_2d_roas_stoploss",
+      "name": "Shopify 单广告 2D 极端止血关停线",
+      "owner": "meta-paid-social-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "threshold_min",
+      "unit": "x",
+      "value": 0.7
+    },
+    "policy_safe_5d_scale_step_pct": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc"
+        ],
+        "surfaces": [
+          "decision_engine",
+          "meta_automated_rules"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=safe_5d_scale_step_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 360,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C26",
+        "expected_topic_keywords": [
+          "放量/回滚节奏",
+          "5 天",
+          "+20%"
+        ],
+        "resolution_state": "pending",
+        "upstream_raw_source_ref": "AD-Growth/ad_growth/parameter_schema.py:370 (source='meta-quantified-decision-engine' vs S104 daily +20% in CONFLICTS.md:48)"
+      },
+      "conflict_flags": [
+        "CONFLICTS#C26 待裁决：S25 量化引擎要求每 5 天 +20%（防 +30% 重置学习期），而 S104 Automated Rules 允许每日 +20%"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "shadow_audit",
+      "id": "policy_safe_5d_scale_step_pct",
+      "name": "Scaling 池每 5 天安全加预算步长上限",
+      "owner": "meta-paid-social-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "threshold_max",
+      "unit": "%",
+      "value": 20.0
+    },
+    "policy_tcpl_c24_formula_signoff": {
+      "applies_to_scope": {
+        "markets": [
+          "NA",
+          "EU"
+        ],
+        "surfaces": [
+          "meta_preflight",
+          "decision_engine"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "calibrate_tcpl_three_step",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/budget_constitution.py",
+          "pinned_line": 223,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C24",
+        "expected_topic_keywords": [
+          "目标 ROAS / TCPL 倒推公式",
+          "毛利率",
+          "目标净利率"
+        ],
+        "resolution_state": "pending",
+        "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/CONFLICTS.md:46"
+      },
+      "conflict_flags": [
+        "未签核前严禁将单一公式冒充 enforced 真值；guest_public 与 bot_prompt 投影面必须将本策略置入 held_items 隔离队列"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "hold_pending_signoff",
+      "id": "policy_tcpl_c24_formula_signoff",
+      "name": "TCPL 双公式统一签核阻塞锁（C24 待拍板）",
+      "owner": "dtc-finance-owner",
+      "review_cycle_days": 14,
+      "rule_kind": "derived_formula",
+      "unit": "USD",
+      "value": "TODO-confirm: 待 DTC 财务与投放一号位在 economics.py ($67.50) 与 budget_constitution.py ($103.50) 之间签核唯一自动写库公式"
+    },
+    "policy_unknown_sku_fail_closed": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "tiktok_shop",
+          "amazon_halo",
+          "amazon_ppc"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "DEFAULT_SKU_PROFILES[\"M9\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/runtime_config.py",
+          "pinned_line": 27,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "build_and_validate_meta_preflight",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/meta_preflight.py",
+          "pinned_line": 148,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "_counter_sku_code",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/kb_bridge.py",
+          "pinned_line": 295,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "消除跨模块静默污染：economics.py:72 回落 M9，而 budget_constitution.py:260、meta_preflight.py:194、kb_bridge.py:303,607 回落 M5，传入未知 SKU 会套用错误毛利率与医疗器械合规规则"
+      ],
+      "epistemic_kind": "fact",
+      "governance_state": "enforced",
+      "id": "policy_unknown_sku_fail_closed",
+      "name": "未知 SKU 严禁静默回落 M9/M5 的 Fail-Closed 实体完整性锁",
+      "rule_kind": "exact_lock",
+      "unit": "sku_code_enum",
+      "value": [
+        "M9",
+        "M5",
+        "S12_PRO",
+        "AIR_1",
+        "V2",
+        "JELLY_BRA"
+      ]
+    },
+    "policy_usd_to_rmb_fx_settlement": {
+      "applies_to_scope": {
+        "markets": [
+          "NA",
+          "EU"
+        ],
+        "surfaces": [
+          "economics_gate",
+          "meta_csv_parser"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=usd_to_rmb_fx]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 9,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C22",
+        "expected_topic_keywords": [
+          "ROAS 分母口径",
+          "USD",
+          "人民币"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Growth/ad_growth/parameter_schema.py:19 (raw source='CONFLICTS.md (C2/C18)' mispointed; C2=L4门槛, C18=营销预算占营收%)"
+      },
+      "conflict_flags": [
+        "历史冲突编号指错已修正：上游 parameter_schema.py:19 原 source 误写 C2/C18，跨币种与推广费分母差异真实登记在 CONFLICTS.md:44#C22",
+        "economics.py:8 另存导出常量 USD_TO_RMB_FX = 7.20"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "shadow_audit",
+      "id": "policy_usd_to_rmb_fx_settlement",
+      "name": "USD/RMB 双口径对账基准结算汇率",
+      "owner": "dtc-finance-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "exact_lock",
+      "unit": "RMB/USD",
+      "value": 7.2
+    }
+  },
+  "qualifier_profile": "ad_performance_attribution",
+  "source_domain_sha256": "d5518158b1cc23c5a0993dfe6b17e9524c03ec4cc69cb8fbeffe3c406044cf94",
+  "todo_confirm_blockers": [
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "amazon_min_margin_pct",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 Amazon 渠道财务 owner 确认"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "amazon_stop_loss_roas_2d",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 Amazon 投放负责人确认；amazon_ppc.py:40-41 同时折叠 7d 与 14d sales，未声明统一窗口"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "amazon_stop_loss_roas_2d",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 Amazon 渠道财务 owner 确认"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "amazon_target_roas",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 Amazon 投放负责人确认 7d vs 14d 考核窗口"
+    },
+    {
+      "field": "qualifiers.currency",
+      "item_id": "amazon_target_roas",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 Amazon 渠道财务 owner 确认跨站点 ACOS/ROAS 汇总结算币种"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "amazon_target_roas",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 Amazon 渠道财务 owner 确认销售额是否含税"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "ceo_cac_ceiling_rmb",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 CEO 口径 owner 确认；内部卡标注监控频率=周（momcozy-internal-metrics.md:38），非归因窗口"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "ceo_cac_ceiling_rmb",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 CEO 口径 owner 确认 GTM_Spend 是否含税"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "ceo_ltv_cac_min_ratio",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 随 LTV 与 CAC 各自口径，请 CEO 口径 owner 确认"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "ceo_ltv_min_rmb",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 CRM/BP owner 确认客单价是否含税"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "ceo_roas_green_min",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 CEO 口径 owner 确认 ROAS 考核的归因窗口；代码侧仅见日监控频率（频率=日，非窗口）"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "ceo_roas_green_min",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 CEO 口径 owner 确认 SUM(sales_amount) 是否为含税销售额"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "ceo_roas_yellow_min",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 CEO 口径 owner 确认"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "ceo_roas_yellow_min",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 同 ceo_roas_green_min，请 CEO 口径 owner 确认"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "gtm_overhead_ratio",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请数据/BI owner 确认 GTM 费用分摊归因周期"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "gtm_overhead_ratio",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 CEO 口径 owner 确认 GTM 费用是否含税"
+    },
+    {
+      "field": "conflict_binding.resolution_state",
+      "item_id": "policy_safe_5d_scale_step_pct",
+      "max_allowed_state": "hold_pending_signoff",
+      "reason": "pending conflict CONFLICTS#C26"
+    },
+    {
+      "field": "conflict_binding.resolution_state",
+      "item_id": "policy_tcpl_c24_formula_signoff",
+      "max_allowed_state": "hold_pending_signoff",
+      "reason": "pending conflict CONFLICTS#C24"
+    },
+    {
+      "field": "value",
+      "item_id": "policy_tcpl_c24_formula_signoff",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 待 DTC 财务与投放一号位在 economics.py ($67.50) 与 budget_constitution.py ($103.50) 之间签核唯一自动写库公式"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "sgcs_offsite_roas_unverified",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 站外跨渠道归因窗口未核实"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "sgcs_offsite_roas_unverified",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 站外费用归因不全，待财务补齐分母前严禁作为决策依据"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "sgcs_roas_rmb_media_only",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 SGCS 数据 owner 确认 2025-04~2026-03 投放宽表的转化归因窗口"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "sgcs_roas_rmb_media_only",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 SGCS 财务 owner 确认报告 B ¥831M 原始销售额是否含税"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "sgcs_roas_usd_all_promo",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 SGCS 数据 owner 确认 2025-04~2026-03 投放宽表的转化归因窗口"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "sgcs_roas_usd_all_promo",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 SGCS 财务 owner 确认报告 A 美元销售额是否已剔除销售税与 VAT"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "shopify_min_margin_pct",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 DTC 财务 owner 确认 Base_Margin% 是否基于不含税销售额"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "shopify_stop_loss_roas_2d",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 DTC 财务 owner 确认广告平台回传收入含税口径"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "shopify_target_roas",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请投放负责人确认；meta_preflight.py:161 的 7d1d 为命名 token，非本指标窗口定义"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "shopify_target_roas",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 DTC 财务 owner 确认 AOV 是否含税；budget_constitution.py:9-10 仅说明 EU 剥 VAT、NA 保 pre-tax USD"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "tcpl_anchor_usd",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请投放一号位与 DTC 财务一号位拍板 CONFLICTS#C24 唯一公式及归因窗口"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "tcpl_constitution_step1_real_usd",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请财务与投放一号位拍板 CONFLICTS#C24（M9 $103.50 比 economics.py $67.50 高出 +53.33%，当前被 meta_preflight.py:216 直接写入 Campaign 名）"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "tcpl_economics_target_roas_usd",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请投放一号位确认该 $67.50 口径是否仅用于预算槽位规划而禁止写入自动化关停规则"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "tcpl_economics_target_roas_usd",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 DTC 财务一号位确认 economics.py aov_usd 是否为税前且是否需同步扣减 6.5% 退款率"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "tiktok_min_margin_pct",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 TikTok 渠道财务 owner 确认净毛利计税口径"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "tiktok_stop_loss_roas_2d",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 TikTok 投放负责人确认（键名含 2d，仓内无显式窗口声明）"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "tiktok_stop_loss_roas_2d",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 TikTok 渠道财务 owner 确认"
+    },
+    {
+      "field": "qualifiers.attribution_window",
+      "item_id": "tiktok_target_roas",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 TikTok 投放负责人确认；内部卡 :54 写监控频率=周，非归因窗口"
+    },
+    {
+      "field": "qualifiers.tax_included",
+      "item_id": "tiktok_target_roas",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请 TikTok 渠道财务 owner 确认销售额含税口径"
+    }
+  ]
+}

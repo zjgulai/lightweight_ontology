@@ -1,56 +1,141 @@
 # lightweight_ontology
 
-跨境电商广告投放场景的**轻量级本体（Lightweight Ontology）落地案例** + 一套**可迁移到其他业务场景**的建模与执行 SOP。
+面向跨境电商品牌出海 Native Agentic System 的**可执行轻量级本体微内核（`ontokit`）+ 跨场景 7 步标准 SOP（v4）+ 四大核心业务域联邦实践工程**。
 
-> 依据一个真实企业场景写成：把已有「知识大脑」（AD-Agent：词表 / 图谱 / 冲突裁决台账）与「决策引擎」（AD-Growth：43 键口径注册表 / 60 个 MCP 工具）接成一层可被代码消费、可校验、可回退的本体。文中 `[事实]` / `[推断]` / `[待核实]` 等证据标注按原文保留。
+> 从单一广告投放调研案例演进为可直接运行的零信任语义契约工程：把企业既有的「知识大脑」（`AD-Agent`：词表 / 图谱 / 冲突裁决台账）与「决策引擎」（`AD-Growth`：口径注册表 / 60 个 MCP 工具）收敛为一层**可单向编译、可零依赖消费、可独立校验、可变异自证、可无损回退**的可执行轻量级本体。全仓严格保留 `[事实]` / `[推断]` / `[待核实]` 证据分级与 `SAGE_HUB` 跨仓脱敏纪律。
 
-## 仓库导航
+---
 
-| 路径 | 是什么 | 什么时候读 |
-| --- | --- | --- |
-| [`docs/workflows/lightweight-ontology-sop-stable.md`](docs/workflows/lightweight-ontology-sop-stable.md) | **跨场景落地 SOP**：7 步（盘点 → 切片 → 形状 → 唯一权威 → 消费端 → 门禁 → 运营退出） | 换新业务场景时的起点 |
-| [`docs/workflows/templates/`](docs/workflows/templates/) | 可复用起步工件：`registry-items.md`（13 键 registry 形状 + 22 条真实条目）、`platform-objects.md`（平台对象映射）、`check_registry.py`（完整性 lint + `--mutate-fixture` 自检）、`integration-example.diff`（接入示例） | 动手做新场景时照抄 |
-| [`docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md) | 广告投放场景**完整正式方案**（md）：必要性 / 价值 / 目标架构 / 逐文件改动 / 路线图 / 风险与 kill criteria | 想看一个完整推演的证据链 |
-| [`docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.html`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.html) | 同上，自包含 HTML 版（内联 SVG 架构图，零外部依赖） | 浏览器阅读 / 分享 |
-| [`docs/knowledge/methodology-lightweight-ontology-v3.md`](docs/knowledge/methodology-lightweight-ontology-v3.md) | 输入方法论：《轻量级本体企业落地方法论与 SOP 总纲（v3·标准与学术溯源版）》（专家配总裁，2026-12-17） | 理解坐标系与标准栈 |
-| [`docs/knowledge/research/ontology-polish-log-20261218.md`](docs/knowledge/research/ontology-polish-log-20261218.md) | 10 轮多方法论打磨日志（48 → 54/60）：逐轮 lens、改动、回退与教训 | 想知道结论怎么被反复打出来的 |
-| [`docs/knowledge/research/ontology-scope-audit.json`](docs/knowledge/research/ontology-scope-audit.json) | 独立审计记录：两仓语义资产 21 条 + 与目标冲突条款 14 条 + 交叉质疑 10 条 | 看事实核查与反证的原始记录 |
-| [`archive/`](archive/) | 旧草稿、pre-polish 快照、第一轮综合稿、打磨工作流脚本 | 追溯历史，不当结论引用 |
+## 1. 核心架构主张：为什么是「底座极轻、门禁极重」的轻量级本体
 
-## 30 秒摘要
+```text
+domains/<domain>/domain.yaml  ──(ontokit compile)──►  dist/ontology.lock.json  (Canonical SHA-256 锁文件)
+        │                                             dist/contracts.py        (100% Python 标准库运行时契约)
+        │  零代码共享物理隔离 (AST 传递闭包 ∩ == ∅)       dist/mcp_resources.json  (ontology:// 标准只读资源)
+        ▼                                             dist/DICTIONARY.md       (派生语义字典，严禁手改)
+ontokit check / portfolio / mutate-test ◄──(只读 AST/JSON/台账探针)── [SAGE_HUB: AD-Growth × AD-Agent]
+```
 
-- **建，但建的是「复用层」而不是从零新本体**：两仓已有 28 类 / 27 关系 / 18 术语 / 17 规则 + 1394 节点·2540 边 + 43 键口径注册表，但「契约在消费端生效」这一层未建（`rules.json` 零代码消费者、`validate.py` 不读 `classes.properties`、`graph_query` props 零读取）。
-- **不引入重型标准栈**：OWL2 profile / RDF / SPARQL / SHACL / R2RML 一个都不引入（零 RDF 依赖、数据已在 JSON 与单个 DuckDB 内）。
-- **四处已核实的真钱破损**：TCPL 双公式差 53%、止血线 0.70 vs 派生 1.25、`trigger_hub.py:371` 硬编码 4.0、`1500.0` 散落 19 处；另有投递 / 门禁 / 可见性三类缺陷。
-- **判据与退出**：G1–G6 布尔判据、K1–K7 kill criteria。G3 变异测试只判门禁是否接通（不判本体存废）；G5 只判 L5 公网投影形态与先接哪些口径。
-- **路线**：W1 坐实与修复 → W2 门禁接线 + `graph_query` 消费端修复 → W3a 错值收口 → W3b 别名归一 → W4 实验门 → W5+ 条件启用（W1–W3b ≈ 11.5d）。
-- **第一周**：先做两项只读实测（产线 `kb_stats.graph_nodes`、Bot 面 hold 卡泄漏），再写 lint 基线，不动模型。
+- **底座极轻（Zero Infrastructure Bloat）**：
+  - **零重型标准栈**：不引入 OWL2 推理机、RDF/Turtle 三元组库、SPARQL、SHACL、R2RML 或独立图数据库；构建期仅依赖 `PyYAML`、`pydantic`、`jsonschema` 三项轻量包。
+  - **Git YAML 唯一事实源单向编译**：每个业务域以五元组 `domain.yaml` 为唯一人类编辑源，确定性编译产出 Canonical SHA-256 锁文件 `ontology.lock.json`、**100% 纯 Python 标准库**消费端契约模块 `contracts.py`、标准 MCP 资源载荷 `mcp_resources.json`（`ontology://<domain>/*`）与人类可读字典 `DICTIONARY.md`。
+- **门禁极重（Zero-Trust Heavy Gates）**：
+  - **编译核与独立校验核零代码共享**：`{ontokit.compiler, ontokit.schema} ∩ {ontokit.independent_checker, ontokit.ast_probes} == ∅`，由 AST 导入图单元测试硬性守卫（防 K7 双向假绿）。
+  - **认知与映射精度强约束**：强制区分客观事实 `fact` 与管理假设 `supplied_policy`（后者必填 `owner` 与 `review_cycle_days`）；跨平台映射遵循 SSSOM 精度枚举，凡非 `exact` 映射必填非空 `difference_note`。
+  - **`TODO-confirm` 防越权晋升硬锁**：未获业务签核的限定词或阈值必须标注 `TODO-confirm:` 并自动锁定在 `shadow_audit` / `hold_pending_signoff`，严禁冒充 `enforced` 进入生产。
+  - **6 算子变异反假绿自证 + 三态动作门禁 + K1–K7 退出条款**：内置 `M1–M6` 变异算子实跑真实 `independent_checker`；消费端执行 `ALLOWED / FILTERED / VIOLATION` 三态裁决并输出 `_provenance` 回执，配套 K1–K7 自动熔断与无损退出判据。
 
-> 这些数字（节点数、阈值、工时、15%、0.5h/周等）都是广告投放场景的特例，**迁移到其他场景必须重做**，见 SOP §7。
+---
 
-## 新场景怎么用
+## 2. 60 秒快速上手（单仓离线 / 双仓实盘双轨可复现）
 
-1. 读 [`docs/workflows/lightweight-ontology-sop-stable.md`](docs/workflows/lightweight-ontology-sop-stable.md)，按 S0–S6 走。
-2. 复制 [`docs/workflows/templates/`](docs/workflows/templates/) 四件套，按新场景改 `registry-items` / `platform-objects` 的条目与引用。
-3. 跑一次门禁自证（需要本机有 AD-Agent / AD-Growth 两个代码仓，用 `SAGE_HUB` 指向它们所在的工作区根）：
+### 轨道 A：单仓离线开箱即跑（无需相邻私有仓，GitHub Actions 同款门禁）
 
-   ```bash
-   SAGE_HUB=/path/to/workspace python3 -I docs/workflows/templates/check_registry.py
-   SAGE_HUB=/path/to/workspace python3 -I docs/workflows/templates/check_registry.py --mutate-fixture
-   ```
+```bash
+# 1) 一键运行全仓 7 道总控门禁（离线模式下 Gate 1–6 全量执行，Gate 7 自动标 SKIPPED）
+env -u SAGE_HUB python3 -I scripts/verify_all.py
 
-   预期：前者 `CHECK: PASS`，后者 `MUTATE-FIXTURE: RED (expected)` 并 exit 1。
-4. 不要复用案例的阈值/工时/数字；只复用 **结构、判据写法、不选清单、证据分级**。
+# 2) 用 4 条命令在 /tmp 生成、编译、独立校验并变异验证第 5 个新业务域
+python3 -I ./bin/ontokit scaffold warranty_claims_guard --profile custom --out-dir /tmp/ontokit_quickstart
+python3 -I ./bin/ontokit compile /tmp/ontokit_quickstart/warranty_claims_guard
+python3 -I ./bin/ontokit check /tmp/ontokit_quickstart/warranty_claims_guard --strict
+python3 -I ./bin/ontokit mutate-test /tmp/ontokit_quickstart/warranty_claims_guard
+```
 
-## 约定
+### 轨道 B：`SAGE_HUB` 双仓实盘联验与只读影子契约回放
 
-- **证据分级**：`[事实]`（代码可核对）、`[推断]`、`[推测]`、`[待核实]`、`[组织]`（组织层根因）、`[待 D1 实测]`。不要把构建期 lint 当成运行时生效，不要把 dry-run 当生产效果。
-- **路径约定**：仓库内以 `AD-Agent/...`、`AD-Growth/...`、`AI组织变革/...` 指代两个相邻代码仓与第三仓（不出现在本仓内）；`SAGE_HUB` 指包含这些仓的工作区根。原文中的本机绝对路径已脱敏。
-- **外部论断**：Fivetran / unified.to / Apache Ossie / IAB / Morph-KGC / HICSS 等外部标准类论断保留原文的 `[待核实，未联网复核]` 标记，未在成文时联网核验。
-- **模板占位符**：`TODO-confirm` 表示待业务确认，不是缺失数据；不得用猜测值填。
+当相邻工作区挂载了 `AD-Growth` 与 `AD-Agent` 时，通过 `SAGE_HUB` 启用跨仓只读 AST 探针、硬编码债务棘轮扫描与实盘影子回放（**全程 100% 只读，不改动相邻仓任何文件**）：
 
-## 来源与许可
+```bash
+export SAGE_HUB=/path/to/workspace_containing_AD_Growth_and_AD_Agent
 
-- 案例公司背景：跨境电商品牌 Momcozy 的投放知识治理与决策引擎仓库（AD-Agent / AD-Growth）。
-- 方法论 v3 原文由「专家配总裁」整理（来自得到大脑，2026-12-17），本仓按用户授权收录原文。
-- 许可证：MIT，见 [LICENSE](LICENSE)。
+# 1) 执行含跨仓实盘回放与补丁兼容性预检的完整 7 道硬门禁
+python3 -I scripts/verify_all.py --sage-hub "$SAGE_HUB" --require-sage-hub
+
+# 2) 单独查看全域联邦治理矩阵或运行 AD-Growth × AD-Agent 三大实盘案例影子回放
+python3 -I ./bin/ontokit portfolio domains --sage-hub "$SAGE_HUB" --strict
+python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sage-hub "$SAGE_HUB" --format markdown
+```
+
+---
+
+## 3. 跨境电商品牌出海四大业务域联邦矩阵与 MVP 实证结果
+
+### 3.1 四大业务域联邦治理总表（与 [`domains/PORTFOLIO_MATRIX.md`](domains/PORTFOLIO_MATRIX.md) 严格同步）
+
+- **全域汇总 `[事实]`**：**`4` 大联邦域** · **`173` 项受控语义资产**（`entities=22`, `crosswalks=45`, `calibers=43`, `policies=35`, `action_gates=13`, `forbidden_bypasses=15`）· **`16` 个 `ontology://` MCP URI 零冲突** · **跨域核心实体 `SKU`（主键 `sku_code`）4 域 100% 对齐** · **`42 / 42` 存量硬编码棘轮封顶** · **`24 / 24`（4 域 × 6 算子）变异 100% 捕获**。
+
+| Domain ID | 业务场景定位 | Entities / Crosswalks | Calibers / Policies / Gates | Epistemic (`fact` / `supplied`) | Governance (`enforced` / `shadow` / `hold`) | `TODO` Blockers | Bypass Debt (`actual/max`) | Mutation Caught | Bundle SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| [`ad_performance_attribution`](domains/ad_performance_attribution/) | 广告投放、预算宪法与双口径归因 *(MVP)* | 7 / 25 | 27 / 14 / 4 | 2 / 12 | 15 / 24 / 2 | 38 | `25/25` | `6/6` | `20bb69bf6f6a…` |
+| [`affiliate_brand_guard`](domains/affiliate_brand_guard/) | 多国联盟品牌词防劫持与白名单门禁 | 5 / 8 | 5 / 7 / 3 | 3 / 4 | 8 / 3 / 1 | 2 | `5/5` | `6/6` | `83380fa29a66…` |
+| [`compliance_sku_qualification`](domains/compliance_sku_qualification/) | 全球营销合规、医疗禁词与 SKU 参数锁 | 5 / 6 | 5 / 7 / 3 | 4 / 3 | 8 / 3 / 1 | 3 | `3/3` | `6/6` | `42bd648affac…` |
+| [`omnichannel_margin_inventory`](domains/omnichannel_margin_inventory/) | 全渠道税费剥离净贡献与库存水位切款 | 5 / 6 | 6 / 7 / 3 | 2 / 5 | 10 / 2 / 1 | 4 | `9/9` | `6/6` | `c5260c992c15…` |
+| **PORTFOLIO TOTAL (4 Domains)** | **跨境品牌出海全域语义联邦** | **22 / 45** | **43 / 35 / 13** | **11 / 24** | **41 / 32 / 5** | **47** | **`42 / 42`** | **`24 / 24`** | — |
+
+### 3.2 `AD-Growth × AD-Agent` MVP 五处实盘破损收口与三项影子回放实证
+
+1. **五处已核实实盘破损纳管 `[事实]`**：
+   - **TCPL 双公式相差 53.33%**：`economics.py`（`$67.50`）与 `budget_constitution.py`（`$103.50`）并存且 `CONFLICTS#C24` 待裁决，通过 `disambiguation_group` 双口径徽章与 `TODO-confirm` 晋升锁阻断未签核公式冒充唯一 `enforced` 真值；
+   - **止血线派生差异与 5 处冲突台账错配**：`shopify_stop_loss_roas_2d`（`0.70` vs `C15` 派生 `1.25`）及 `parameter_schema.py` 5 处 `source_ref` 编号错指，由 `conflict_binding.expected_topic_keywords` 精确拦截；
+   - **`trigger_hub.py:371` 硬编码 `4.0` 与 `1500.0` 日预算散落 19 处**：统一锚定 `policy_ceo_roas_green_min` 并用 `forbidden_bypasses` 棘轮封顶（`19/19`，新增第 20 处即 CI 红灯）；
+   - **未知 SKU 静默回落 `"M9"` / `"M5"`（3 处）**：由 `policy_unknown_sku_fail_closed` 收口为确定性 `VIOLATION` 硬阻断；
+   - **飞书 Bot 泄漏 27 张 `hold_pending_signoff` 知识卡**：`AD-Agent/src/kb_bot/kb.py` 全量 `rglob("*.md")` 未过滤内部敏感待签核卡，由 `gate_feishu_bot_kb_retriever` 对齐 Web/MCP 可见性门禁。
+2. **三项 100% 只读影子回放实证（[`shadow_replay.py`](domains/ad_performance_attribution/integration/shadow_replay.py)）`[事实]`**：
+   - **Case A（飞书 Bot 阻塞卡隔离）**：扫描实盘 `115` 张卡片，旧逻辑入索引 `115` 张（泄漏 `27` 张），新门禁保留 `88` 张、隔离 `filtered_items=27` 张，输出 `gate_verdict=FILTERED`、`epistemic_verdict=entailed_under_supplied_policy`；
+   - **Case B（M9 TCPL 双公式防越权）**：实盘提取 M9 参数复算 `$67.50` vs `$103.50`（差额 `+$36.00` / `+53.33%`），验证 `in_todo_confirm_blockers=True` 且 `enforced_single_truth_blocked=True`；
+   - **Case C（未知 SKU Fail-Closed）**：输入 `UNKNOWN_SKU_X99`，拦截旧逻辑静默回落 `M9`/`M5`，输出 `gate_verdict=VIOLATION`、`epistemic_verdict=entailed_from_facts`、`error_code=VIOLATION_UNKNOWN_SKU_OR_UNSIGNED_TCPL`。
+3. **工程落地状态诚实边界**：
+   - **已完成 `[事实]`**：静态跨仓 AST/台账/棘轮探针、`24/24` 变异自证、只读影子契约回放及双仓热补丁（`ad_growth_wiring.diff` / `ad_agent_wiring.diff`）只读 `git apply --check` 预检通过，相邻双仓保持 100% 零文件修改；
+   - **待业务拍板合入**：跨仓热补丁合入生产容器、`CONFLICTS#C24` 唯一写库公式财务签核及 L4 线上 A/B 业务收益验证，须在维护窗口与业务签核后推进，严禁将离线影子回放冒充 L4 生产收益。
+
+---
+
+## 4. 分层仓库全景导航
+
+### 4.1 微内核、Schema 与自动化总控门禁
+| 路径 | 说明 |
+|---|---|
+| [`pyproject.toml`](pyproject.toml) · [`bin/ontokit`](bin/ontokit) | Python 包配置与免安装隔离执行入口（支持 `python3 -I ./bin/ontokit`，7 大子命令统一 `0/1/2` 退出码） |
+| [`schemas/ontokit-domain-v1.schema.json`](schemas/ontokit-domain-v1.schema.json) | Draft 2020-12 五元组领域契约 JSON Schema（编译核与独立校验核唯一共享的静态数据规范） |
+| [`src/ontokit/`](src/ontokit/) | 微内核源码：`schema.py` + `compiler.py`（编译核）、`ast_probes.py` + `independent_checker.py`（零共享校验核）、`mutate_runner.py`、`portfolio.py`、`blast_radius.py`、`loss_report.py`、`scaffolder.py`、`cli.py` |
+| [`tests/`](tests/) | 零代码共享 AST 传递闭包断言、确定性编译、纯标准库契约验签、跨仓探针、四大业务域与联邦组合全量测试套件 |
+| [`scripts/verify_all.py`](scripts/verify_all.py) · [`.github/workflows/ontokit-ci.yml`](.github/workflows/ontokit-ci.yml) | 单仓离线 / 双仓实盘双模 7 道硬门禁一键总控脚本与 GitHub Actions Python 3.12 自动守门流水线 |
+
+### 4.2 四大跨境业务域与无侵入接线包
+| 路径 | 说明 |
+|---|---|
+| [`domains/PORTFOLIO_MATRIX.md`](domains/PORTFOLIO_MATRIX.md) | `ontokit portfolio` 自动生成的企业全域轻量本体联邦资产、共享实体主键对齐与债务棘轮总表 |
+| [`domains/ad_performance_attribution/`](domains/ad_performance_attribution/) | 广告投放与双口径归因 MVP 域（含 `domain.yaml`、`dist/` 四件套、`reports/` 爆炸半径与损耗报告） |
+| [`domains/ad_performance_attribution/integration/`](domains/ad_performance_attribution/integration/) | `AD-Growth` / `AD-Agent` 无侵入热接线补丁（`*.diff`）、只读影子回放 `shadow_replay.py` 与回滚操作指南 |
+| [`domains/compliance_sku_qualification/`](domains/compliance_sku_qualification/) | 全球营销合规、多语种医疗禁令词与 SKU 硬件参数锁业务域（`domain.yaml` + `dist/` + `reports/`） |
+| [`domains/affiliate_brand_guard/`](domains/affiliate_brand_guard/) | 多国多联盟品牌词防劫持、白名单排己与 SSRF 安全锁业务域（`domain.yaml` + `dist/` + `reports/`） |
+| [`domains/omnichannel_margin_inventory/`](domains/omnichannel_margin_inventory/) | 全渠道 VAT 税费剥离净贡献底线、库存水位切款与挖角反制域（`domain.yaml` + `dist/` + `reports/`） |
+
+### 4.3 跨场景 SOP、30 分钟接入作战手册与历史起步模板
+| 路径 | 说明 |
+|---|---|
+| [`docs/workflows/domain-onboarding-playbook.md`](docs/workflows/domain-onboarding-playbook.md) | **《30 分钟新业务场景复制与 Agent 接线作战手册》**：5 分钟快筛 → 15 分钟建域自证 → 10 分钟纯标准库接线 → S6 运营与无损回滚 |
+| [`docs/workflows/lightweight-ontology-sop-v4.md`](docs/workflows/lightweight-ontology-sop-v4.md) | **跨场景落地标准 SOP v4**：领域无关五元组 + 四大跨境限定词 Profile、`TODO-confirm` 硬锁、RCR 遥测与 K1–K7 退出机制 |
+| [`docs/workflows/lightweight-ontology-sop-stable.md`](docs/workflows/lightweight-ontology-sop-stable.md) | 初版跨场景 7 步落地 SOP（历史稳定基线，只读保留） |
+| [`docs/workflows/templates/`](docs/workflows/templates/) | 初版可复用起步模板四件套：`registry-items.md`、`platform-objects.md`、`check_registry.py`（支持 `--mutate-fixture`）、`integration-example.diff` |
+
+### 4.4 架构推演、外部基准与历史审计档案
+| 路径 | 说明 |
+|---|---|
+| [`docs/architecture/ontokit-microkernel-spec.md`](docs/architecture/ontokit-microkernel-spec.md) | `ontokit` 微内核施工规范：零代码共享铁律、Canonical JSON SHA-256 握手协议与 7 大 CLI 契约 |
+| [`docs/knowledge/research/external-ontology-benchmark-202612.md`](docs/knowledge/research/external-ontology-benchmark-202612.md) | 五大外部本体参照系（Databricks / Ontology Anything / Open Ontologies / TrustGraph / LinkML·SSSOM）淘金与 Wave 1 盲区交叉审计 |
+| [`docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md) | 广告投放场景完整正式推演方案（Markdown 版，及自包含内联 SVG 版 [`...stable.html`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.html)） |
+| [`docs/knowledge/methodology-lightweight-ontology-v3.md`](docs/knowledge/methodology-lightweight-ontology-v3.md) | 输入方法论：《轻量级本体企业落地方法论与 SOP 总纲（v3·标准与学术溯源版）》（专家配总裁，2026-12-17） |
+| [`docs/knowledge/research/ontology-polish-log-20261218.md`](docs/knowledge/research/ontology-polish-log-20261218.md) | 10 轮多方法论打磨日志（48 → 54/60）：逐轮 lens、改动、回退与教训 |
+| [`docs/knowledge/research/ontology-scope-audit.json`](docs/knowledge/research/ontology-scope-audit.json) | 独立审计原始记录：两仓语义资产 21 条 + 与目标冲突条款 14 条 + 交叉质疑 10 条 |
+| [`archive/`](archive/) | 早期草稿、pre-polish 快照、第一轮综合稿与打磨脚本归档（仅作历史追溯，不作现行结论引用） |
+
+---
+
+## 5. 证据分级、脱敏约定与开源许可
+
+- **证据分级**：`[事实]`（代码或只读命令可复核）、`[推断]`、`[推测]`、`[待核实]`、`[组织]`（组织层根因）、`[架构裁决]`、`[待 D1 实测]`。严禁把构建期 lint 当成运行时生效，严禁把离线 dry-run / 影子回放当成 L4 生产业务收益。
+- **跨仓路径与脱敏约定**：仓库内统一以 `AD-Agent/...`、`AD-Growth/...`、`AI组织变革/...` 指代相邻业务仓；`SAGE_HUB` 指代包含相邻仓的工作区根目录，受控源码与文档零本机绝对路径硬编码（由 `scripts/verify_all.py` Gate 6 强制守卫）。
+- **外部论断与待确认占位符**：Fivetran / unified.to / Apache Ossie / IAB / Morph-KGC / HICSS 等外部标准类论断保留原文 `[待核实]` 标记；`TODO-confirm:` 表示待业务负责人签核项，严禁由研发猜测数值填补。
+- **来源与许可证**：案例背景源自跨境电商品牌出海投放知识治理与决策引擎双仓实践；方法论 v3 原文由「专家配总裁」整理（2026-12-17，获授权收录）；全仓采用 **MIT License**，详见 [`LICENSE`](LICENSE)。

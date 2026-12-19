@@ -1,13 +1,18 @@
 # macOS
 .DS_Store
 
-# Python
-__pycache__/
-*.pyc
+# Python & Packaging (root-anchored /dist/ & /build/ so controlled contract outputs under artifacts/ or domains/*/dist/ are never ignored)
 .venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/dist/
+/build/
 .pytest_cache/
 
-# Local working / preview artifacts
-tmp/
-.claude/
+# Local working, agent & preview artifacts
 .playwright-mcp/
+.impeccable/
+.claude/
+tmp/
+drafts/

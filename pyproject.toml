@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ontokit"
+version = "0.1.0"
+description = "Zero-trust lightweight ontology microkernel, compiler, and independent verifier."
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = [
+    "PyYAML>=6.0",
+    "pydantic>=2.0",
+    "jsonschema>=4.20",
+]
+
+[project.scripts]
+ontokit = "ontokit.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ontokit*"]

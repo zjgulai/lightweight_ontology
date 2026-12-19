@@ -1,0 +1,1131 @@
+{
+  "action_gates": {
+    "gate_analyze_competitor_affiliate_landscape": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "analyze_competitor_touchpoints",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 197,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "build_poaching_watchlist",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 166,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "TOOL_METADATA[\"analyze_competitor_affiliate_landscape\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/mcp_catalog_meta.py",
+          "pinned_line": 87,
+          "repo": "AD-Growth"
+        }
+      ],
+      "evaluated_policies": [
+        "policy_eu_19pct_vat_stripping_rule",
+        "policy_inventory_90pct_sku_reroute_to_m5",
+        "policy_raw_capacity_5pct_commission_hard_reject",
+        "policy_erp_realtime_inventory_sync_sla"
+      ],
+      "id": "gate_analyze_competitor_affiliate_landscape",
+      "min_rbac_role": "operator",
+      "name": "竞对联盟全貌扫描与挖角观察名单毛利库存过滤门禁",
+      "required_calibers": [
+        "caliber_poaching_raw_commission_capacity_pct",
+        "caliber_available_inventory_watermark_pct"
+      ],
+      "surface_type": "mcp_tool",
+      "target_identifier": "brand_aff_mcp_tools.analyze_competitor_affiliate_landscape",
+      "verdict_contract": {
+        "allowed": {
+          "condition": "具备 operator/admin 角色，触点市场合法（NA/US/CA/EU/DE/GB/FR），高流量空白触点全部经毛利托底与库存水位校验生成 poaching watchlist"
+        },
+        "fail_closed": true,
+        "filtered": {
+          "condition": "默认 max_cost_usd == 0.0 且未传新 CSV 时降级返回 $0 本地快照汇总，或 watchlist 中低库存主力款（<90%）自动替换为承接款 M5 并记录替换说明",
+          "error_code": "FILTERED_WATCHLIST_SKU_SUBSTITUTED_M5",
+          "require_loss_report": true
+        },
+        "violation": {
+          "condition": "guest 角色越权调用、输入非法市场枚举或上传 CSV 超过 5000 行上限，立即拒绝执行",
+          "error_code": "VIOLATION_LANDSCAPE_RBAC_OR_SCHEMA_DENIED"
+        }
+      }
+    },
+    "gate_omnichannel_sku_profit_and_inventory": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_sku_economics_gate",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 65,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "register_intel_admin_tools",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/mcp_intel_admin_tools.py",
+          "pinned_line": 63,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "TOOL_METADATA[\"check_sku_profit_and_inventory_gate\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/mcp_catalog_meta.py",
+          "pinned_line": 95,
+          "repo": "AD-Growth"
+        }
+      ],
+      "evaluated_policies": [
+        "policy_net_contribution_20pct_hard_floor",
+        "policy_inventory_90pct_sku_reroute_to_m5",
+        "policy_amazon_14d_attribution_negative_freeze",
+        "policy_c24_target_roas_margin_unification_hold"
+      ],
+      "id": "gate_omnichannel_sku_profit_and_inventory",
+      "min_rbac_role": "guest",
+      "name": "全渠道 SKU 渠道毛利红线、BSR 库存锁与 Amazon 归因成熟度门禁",
+      "required_calibers": [
+        "caliber_na_pre_tax_gross_margin_pct",
+        "caliber_available_inventory_watermark_pct",
+        "caliber_amazon_acos_to_dtc_roas_conversion"
+      ],
+      "surface_type": "mcp_tool",
+      "target_identifier": "mcp_intel_admin_tools.check_sku_profit_and_inventory_gate",
+      "verdict_contract": {
+        "allowed": {
+          "condition": "SKU 库存水位 >= 90.0% 且折扣后毛利率高于对应渠道 OGSM 红线（Shopify >= 40% / Amazon >= 35% / TikTok >= 20%），返回 gate_passed=True"
+        },
+        "fail_closed": true,
+        "filtered": {
+          "condition": "库存 < 90.0% 触发 INVENTORY_FREEZE_LOCK 自动暂停站外扩量/A10 加热并改派导流至在库 M9/M5，或 Amazon 窗口 < 14 天将否词降级为 OBSERVE_HOLD",
+          "error_code": "INVENTORY_FREEZE_LOCK",
+          "require_loss_report": true
+        },
+        "violation": {
+          "condition": "拟议折扣击穿渠道最低毛利红线触发 MARGIN_REDLINE_LOCK（严禁单件裸折破价），或试图将 C24 待签核公式用于自动改写线上出价",
+          "error_code": "MARGIN_REDLINE_LOCK"
+        }
+      }
+    },
+    "gate_poaching_counter_offer_approval": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 256,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "register_brand_aff_mcp_tools",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/brand_aff_mcp_tools.py",
+          "pinned_line": 79,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "TOOL_METADATA[\"plan_momcozy_affiliate_poaching_counter_offer\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/mcp_catalog_meta.py",
+          "pinned_line": 91,
+          "repo": "AD-Growth"
+        }
+      ],
+      "evaluated_policies": [
+        "policy_eu_19pct_vat_stripping_rule",
+        "policy_net_contribution_20pct_hard_floor",
+        "policy_inventory_90pct_sku_reroute_to_m5",
+        "policy_raw_capacity_5pct_commission_hard_reject"
+      ],
+      "id": "gate_poaching_counter_offer_approval",
+      "min_rbac_role": "guest",
+      "name": "联盟挖角简报生成与提佣容量/库存切款三态审批门禁",
+      "required_calibers": [
+        "caliber_eu_vat_stripped_effective_margin_pct",
+        "caliber_available_inventory_watermark_pct",
+        "caliber_poaching_raw_commission_capacity_pct"
+      ],
+      "surface_type": "mcp_tool",
+      "target_identifier": "brand_aff_mcp_tools.plan_momcozy_affiliate_poaching_counter_offer",
+      "verdict_contract": {
+        "allowed": {
+          "condition": "主力对标款库存 >= 90.0%、欧盟已剥离 19% VAT 与 6.5% 退货率、Raw Capacity >= 5.0% 且 BD 双语 Brief 通过 G1-G4 合规门禁，直接返回安全反报价与加佣方案"
+        },
+        "fail_closed": true,
+        "filtered": {
+          "condition": "主力对标 SKU 库存 < 90.0%（如 S12_PRO 实测 87.5% < 90%）时返回 FILTERED，自动将推荐承接 SKU 替换切款为 M5（92.5%）并在 inventory.reroute_reason 与投影损耗说明中完整记录替换轨迹",
+          "error_code": "FILTERED_SKU_REROUTED_TO_M5",
+          "require_loss_report": true
+        },
+        "violation": {
+          "condition": "Raw Capacity < 5.0% 跌穿提佣安全底线（margin_floor_passed=False，max_safe_commission_pct 归零硬阻断加佣）、BD 简报触发 BLOCKED_COMPLIANCE_VETO 或批量 CSV 超 256KB/100 行上限",
+          "error_code": "VIOLATION_RAW_CAPACITY_BELOW_5PCT_FLOOR"
+        }
+      }
+    }
+  },
+  "asof": "2026-12-19",
+  "bundle_sha256": "c5260c992c15f4e0fbf2f7e7ab5a3ce7c964e1587b0735b51e120c470be1b249",
+  "calibers": {
+    "caliber_amazon_acos_to_dtc_roas_conversion": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "analyze_amazon_search_terms",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/amazon_ppc.py",
+          "pinned_line": 216,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=amazon_target_roas]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 237,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "amazon_attributed_7d_14d_sales_usd",
+      "description": "定义 Amazon PPC 实际 ACOS（spend / sales * 100%）与独立站媒体 ROAS（sales / spend = 100 / ACOS）的严格倒数换算关系（例如 target_acos_pct=25.0% 等价于 amazon_target_roas=4.0x），并结合贝叶斯先验（kappa=20, prior_cvr=3%）防止低点击词误判。",
+      "disambiguation_group": "channel_ad_efficiency_metric",
+      "formula_expr": "(spend / sales) * 100.0 == 100.0 / equivalent_channel_roas",
+      "governance_state": "enforced",
+      "id": "caliber_amazon_acos_to_dtc_roas_conversion",
+      "name": "Amazon 广告销售成本比（ACOS）与独立站 ROAS 互逆换算口径",
+      "numerator": "amazon_ppc_ad_spend_usd",
+      "qualifier_badge": "Amazon归因ACOS百分比(25%<=>ROAS 4.0x)",
+      "qualifiers": {
+        "margin_basis": "N/A",
+        "sales_channel": "amazon_ppc",
+        "tax_regime": "NA_PRE_TAX"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "caliber_available_inventory_watermark_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=min_inventory_safe_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 252,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_sku_economics_gate",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 65,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "target_bsr_safety_stock_units",
+      "description": "衡量目标 SKU 当前可用库存相对安全备货基准的覆盖百分比（inventory_rate_pct，如 M9=94.2%、M5=92.5%、S12_PRO=87.5%），作为站外扩量、A10 加热与联盟主力款切款的统一物理锚点。",
+      "formula_expr": "available_sellable_inventory_units / target_bsr_safety_stock_units * 100.0",
+      "governance_state": "enforced",
+      "id": "caliber_available_inventory_watermark_pct",
+      "name": "全渠道防断货可用库存安全水位百分比口径",
+      "numerator": "available_sellable_inventory_units",
+      "qualifiers": {
+        "margin_basis": "N/A",
+        "sales_channel": "all_channels",
+        "tax_regime": "N/A"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "caliber_creator_retained_net_contribution_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_creator_affiliate_rows",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/creator_affiliate.py",
+          "pinned_line": 99,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "ERP_RETURN_RESALE_LOSS_CALIBER_PENDING"
+      ],
+      "denominator": "retained_net_gmv",
+      "description": "在欧盟剥离 19% VAT 并扣除实测退货率得到留存净 GMV 后，从毛利中进一步扣减达人佣金、固定坑位费与 Spark Ads 投流花费所得的真实净贡献率；跨境退件入仓质检核销口径待 ERP 确认。",
+      "disambiguation_group": "regional_gross_vs_net_contribution_margin",
+      "formula_expr": "(retained_net_gmv * (base_gross_margin_pct / 100.0) - creator_commission - flat_fee - spark_ad_spend) / retained_net_gmv * 100.0",
+      "governance_state": "shadow_audit",
+      "id": "caliber_creator_retained_net_contribution_pct",
+      "name": "达人全成本（扣 VAT/退货/佣金/坑位费/投流费）留存净贡献率口径",
+      "numerator": "net_contribution_after_all_creator_costs",
+      "qualifier_badge": "达人全成本扣VAT扣退净贡献率口径(待对齐退仓折损)",
+      "qualifiers": {
+        "margin_basis": "TODO-confirm: 请财务与 ERP 仓配 owner 确认达人退货实物二次销售折损率是否并入 retained_net_gmv 扣减项",
+        "sales_channel": "tiktok_shop",
+        "tax_regime": "EU_VAT_OSS"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "caliber_eu_vat_stripped_effective_margin_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 256,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_creator_affiliate_rows",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/creator_affiliate.py",
+          "pinned_line": 99,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "eu_net_of_vat_revenue",
+      "description": "针对欧盟含税零售价，先按 1.19 税率除数剥离 19% 销项增值税还原不含税毛利率，再扣减 6.5% 基准退货率，得到可用于覆盖净贡献底线与联盟提佣的真实有效毛利率。",
+      "disambiguation_group": "regional_gross_vs_net_contribution_margin",
+      "formula_expr": "(1.0 - 1.19 * (1.0 - base_gross_margin_pct / 100.0)) * 100.0 - 6.5",
+      "governance_state": "enforced",
+      "id": "caliber_eu_vat_stripped_effective_margin_pct",
+      "name": "欧盟剥离 19% VAT 且扣减退货损耗后有效毛利率口径",
+      "numerator": "eu_vat_stripped_post_refund_gross_profit",
+      "qualifier_badge": "欧盟剥离19%VAT+扣6.5%退货有效毛利口径",
+      "qualifiers": {
+        "margin_basis": "vat_stripped_after_refund",
+        "sales_channel": "affiliate_poaching",
+        "tax_regime": "EU_VAT_OSS"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "caliber_na_pre_tax_gross_margin_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_sku_economics_gate",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 65,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=shopify_min_margin_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 147,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "na_pre_tax_effective_aov_usd",
+      "description": "针对北美（US/CA）税前报价体系，以 SKU 基础毛利率直接扣减拟议前台促销折扣百分比（未前置剥离欧盟 VAT 与退货率），用于独立站/Amazon OGSM 渠道毛利门禁初筛。",
+      "disambiguation_group": "regional_gross_vs_net_contribution_margin",
+      "formula_expr": "MAX(0.0, base_gross_margin_pct - proposed_discount_pct)",
+      "governance_state": "enforced",
+      "id": "caliber_na_pre_tax_gross_margin_pct",
+      "name": "北美不含 VAT 税前扣前台折扣后基础毛利率口径",
+      "numerator": "na_pre_tax_post_discount_gross_profit",
+      "qualifier_badge": "北美不含VAT税前扣折扣基础毛利口径",
+      "qualifiers": {
+        "margin_basis": "base_gross",
+        "sales_channel": "shopify_dtc",
+        "tax_regime": "NA_PRE_TAX"
+      },
+      "unit": "%",
+      "value_type": "float"
+    },
+    "caliber_poaching_raw_commission_capacity_pct": {
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 256,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "denominator": "net_of_tax_and_refund_revenue",
+      "description": "在有效毛利率（欧盟已剥离 19% VAT 且扣 6.5% 退货）基础上，刚性预留 20.0% 企业净贡献硬底线并扣除 60% 粉丝折扣折算损耗后，剩余可分配给外部联盟流量主的最高安全佣金率空间。",
+      "formula_expr": "effective_gm_pct - 20.0 - planned_fan_discount_pct * 0.6",
+      "governance_state": "enforced",
+      "id": "caliber_poaching_raw_commission_capacity_pct",
+      "name": "联盟挖角原始安全提佣容量空间（Raw Capacity）口径",
+      "numerator": "remaining_safe_affiliate_commission_points",
+      "qualifiers": {
+        "margin_basis": "net_after_commission_discount",
+        "sales_channel": "affiliate_poaching",
+        "tax_regime": "EU_VAT_OSS"
+      },
+      "unit": "%",
+      "value_type": "float"
+    }
+  },
+  "domain_id": "omnichannel_margin_inventory",
+  "entities_and_crosswalks": {
+    "crosswalks": {
+      "cw_amazon_seller_central_search_term_acos": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "parse_amazon_search_term_csv",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/amazon_ppc.py",
+            "pinned_line": 122,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "Amazon 搜索词报表聚合了 7 天（SP）或 14 天（SB）广告点击归因毛销售额，未扣除亚马逊佣金、FBA 退货逆向费及欧盟站点含税差异，且不包含 TikTok 站外引流 3.2x A10 自然排名外溢销售（amazon_ppc.py:40-49,242-246,370-375）。",
+        "entity_id": "AmazonSearchTermSlice",
+        "external_system": "Amazon Seller Central & Advertising Console",
+        "external_term": "7 Day / 14 Day Total Sales & ACOS (%)",
+        "granularity": "Search Term × Match Type × 7d/14d Attribution",
+        "id": "cw_amazon_seller_central_search_term_acos",
+        "internal_term": "actual_acos_pct / posterior_acos_pct",
+        "match_precision": "narrow"
+      },
+      "cw_erp_fba_inventory_ledger": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "PARAMETER_SCHEMA[key=min_inventory_safe_pct]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/parameter_schema.py",
+            "pinned_line": 252,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "本地 AD-Growth v5.0.1 的 inventory_rate_pct 源自 runtime_config DuckDB 配置快照（支持管理员手动或预设覆盖），尚未直连外部跨境 ERP 与 FBA 实时库存流（未自动扣减海运在途延误、锁库预留与退件待检仓位）。",
+        "entity_id": "InventoryPool",
+        "external_system": "外部跨境 ERP / Amazon FBA 实时库存中台",
+        "external_term": "erp_wms.sellable_stock_coverage_pct / fba_available_units",
+        "granularity": "Warehouse × SKU Sellable Coverage",
+        "id": "cw_erp_fba_inventory_ledger",
+        "internal_term": "inventory_rate_pct",
+        "match_precision": "unmapped"
+      },
+      "cw_eu_vat_inclusive_retail_price": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/competitor_affiliate_intel.py",
+            "pinned_line": 256,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "evaluate_creator_affiliate_rows",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/creator_affiliate.py",
+            "pinned_line": 99,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "欧盟前台零售价强制内含 19% 标准增值税（税基除数 1.19），直接用含税销售额乘以北美毛利率会虚增约 16% 可支配毛利；必须先按 (1 - 1.19 * (1 - base_gm/100)) 剥离销项 VAT 并扣减 6.5% 退货率（competitor_affiliate_intel.py:298-302, creator_affiliate.py:118-119）。",
+        "entity_id": "ChannelOffer",
+        "external_system": "Shopify EU Storefront (DE/FR/EU OSS)",
+        "external_term": "eu_retail_price_incl_19pct_vat",
+        "granularity": "VAT-Inclusive Consumer Price",
+        "id": "cw_eu_vat_inclusive_retail_price",
+        "internal_term": "vat_stripped_gm_pct",
+        "match_precision": "derived"
+      },
+      "cw_poaching_primary_to_fallback_sku_route": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "sku_route",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/poach_offer_inputs.py",
+            "pinned_line": 26,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "竞对迎战 SKU 属于库存状态条件映射：默认性价比赛道对标 S12_PRO，但因 S12_PRO 默认库存水位 87.5% < 90.0% 红线，系统自动切款至 M5（92.5%）并以承接款毛利重算安全佣金上限（poach_offer_inputs.py:26-34, competitor_affiliate_intel.py:281-291）。",
+        "entity_id": "AffiliatePoachingPlan",
+        "external_system": "Affiliate Poaching Counter-Offer Planner",
+        "external_term": "sku_route(competitor) -> (S12_PRO, M5)",
+        "granularity": "Competitor Route Tuple (Primary -> Fallback)",
+        "id": "cw_poaching_primary_to_fallback_sku_route",
+        "internal_term": "selected_sku",
+        "match_precision": "derived"
+      },
+      "cw_shopify_dtc_pre_tax_net_sales": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "parse_third_party_orders_csv",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/order_reconciler.py",
+            "pinned_line": 147,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "evaluate_sku_economics_gate",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/economics.py",
+            "pinned_line": 65,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "Shopify 北美独立站前台标价不含州消费税（pre-tax），但财务 L0 净销售额已扣除退货退款与整单折扣分摊；而 runtime_config.aov_usd 为前台基准价，必须叠加 proposed_discount_pct 与 6.5% 退货率修正才可与财务净收对齐（economics.py:81-83, order_reconciler.py:147）。",
+        "entity_id": "ChannelOffer",
+        "external_system": "Shopify DTC Admin & L0 Order Reconciler",
+        "external_term": "shopify.net_sales_usd (pre-tax, net of discounts and refunds)",
+        "granularity": "SKU × Net Order Line",
+        "id": "cw_shopify_dtc_pre_tax_net_sales",
+        "internal_term": "effective_aov_usd / base_gross_margin_pct",
+        "match_precision": "narrow"
+      },
+      "cw_tiktok_shop_net_margin_field": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_SKU_PROFILES[\"M5\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/runtime_config.py",
+            "pinned_line": 40,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "runtime_config 中 tiktok_net_margin_pct（如 M5=16.7%、S12_PRO=18.2%）已预先扣除 TikTok 平台抽佣、基础达人佣金与样品履约成本，口径窄于独立站未扣营销费的 base_gross_margin_pct（M5=49.0%），严禁混算（runtime_config.py:46-60, economics.py:81）。",
+        "entity_id": "ChannelOffer",
+        "external_system": "TikTok Shop Seller Center",
+        "external_term": "tiktok_shop.net_margin_after_platform_and_creator_cut",
+        "granularity": "SKU × Creator Shop Channel",
+        "id": "cw_tiktok_shop_net_margin_field",
+        "internal_term": "tiktok_net_margin_pct",
+        "match_precision": "narrow"
+      }
+    },
+    "entities": {
+      "AffiliatePoachingPlan": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/competitor_affiliate_intel.py",
+            "pinned_line": 256,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "面向竞对高流量权威评测/达人触点的闭环反报价单，联合绑定库存切款路由（如 S12_PRO -> M5）、税退剥离后 Raw Capacity 提佣上限与合规双语 BD Brief。",
+        "id": "AffiliatePoachingPlan",
+        "key_fields": [
+          "competitor",
+          "publisher_domain_or_channel",
+          "selected_sku"
+        ],
+        "kind": "margin_floored_counter_offer",
+        "label": "竞对联盟挖角毛利托底反报价方案 (Margin-Floored Poaching Plan)"
+      },
+      "AmazonSearchTermSlice": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "analyze_amazon_search_terms",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/amazon_ppc.py",
+            "pinned_line": 216,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "Amazon 搜索词报告聚合单元，承载实际 ACOS、贝叶斯平滑后验 ACOS、14 天归因窗口成熟度判定与自然排名 Top3 防蚕食降档动作。",
+        "id": "AmazonSearchTermSlice",
+        "key_fields": [
+          "search_term",
+          "match_type",
+          "campaign_name"
+        ],
+        "kind": "amazon_ppc_routing_slice",
+        "label": "Amazon 搜索词四层路由与 A10 协同切片 (Amazon PPC Search Term Slice)"
+      },
+      "ChannelOffer": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "evaluate_sku_economics_gate",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/economics.py",
+            "pinned_line": 65,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "同一 SKU 在 shopify_dtc、tiktok_shop、amazon_halo 各渠道的差异化报价、前台折扣提案、渠道最低毛利红线（40% / 20% / 35%）与双口径单位经济模型。",
+        "id": "ChannelOffer",
+        "key_fields": [
+          "sku_code",
+          "channel"
+        ],
+        "kind": "channel_commercial_offer",
+        "label": "渠道商品定价与毛利经营单元 (Omnichannel Commercial Offer)"
+      },
+      "InventoryPool": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "PARAMETER_SCHEMA[key=min_inventory_safe_pct]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/parameter_schema.py",
+            "pinned_line": 252,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "保护 Amazon BSR 自然权重与独立站履约稳定性的库存健康度指标（inventory_rate_pct），低于 90.0% 触发站外放量冻结与主力款切款导流。",
+        "id": "InventoryPool",
+        "key_fields": [
+          "sku_code",
+          "warehouse_region"
+        ],
+        "kind": "sku_inventory_snapshot",
+        "label": "可售库存水位与防断货安全池 (SKU Inventory Safety Pool)"
+      },
+      "SKU": {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_SKU_PROFILES[\"S12_PRO\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/runtime_config.py",
+            "pinned_line": 53,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_SKU_PROFILES[\"M5\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/runtime_config.py",
+            "pinned_line": 40,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "跨域联邦共享商品主数据主键（M9 / M5 / S12_PRO / AIR_1 / V2 / JELLY_BRA），在全渠道经营域承载 AOV、基础毛利率、TikTok 净毛利率、库存水位率（如 S12_PRO=87.5%、M5=92.5%）与 Amazon Halo 乘数。",
+        "id": "SKU",
+        "key_fields": [
+          "sku_code"
+        ],
+        "kind": "product_master",
+        "label": "规范商品单元 (Canonical SKU)"
+      }
+    }
+  },
+  "epistemic_summary": {
+    "draft_count": 0,
+    "enforced_count": 10,
+    "fact_count": 2,
+    "hold_pending_signoff_count": 1,
+    "shadow_audit_count": 2,
+    "supplied_policy_count": 5
+  },
+  "forbidden_bypasses": {
+    "bypass_hardcoded_eu_vat_119_divisor": {
+      "debt_status": "tracked_debt",
+      "description": "锁定欧盟 19% VAT 税基字面量 1.19 在 ad_growth/*.py 中仅存于 competitor_affiliate_intel.py:298 与 creator_affiliate.py:118 共 2 处存量基线，严禁新增散落税率魔数",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**",
+        "venv/**",
+        "__pycache__/**"
+      ],
+      "file_glob": "ad_growth/*.py",
+      "id": "bypass_hardcoded_eu_vat_119_divisor",
+      "max_allowed_occurrences": 2,
+      "pattern": "1.19",
+      "pattern_kind": "ast_literal",
+      "repo": "AD-Growth"
+    },
+    "bypass_hardcoded_inventory_90_comparisons": {
+      "debt_status": "tracked_debt",
+      "description": "锁定 ad_growth/*.py 中未走 runtime_config 直接硬编码 < 90.0 库存水位比较的 5 处存量基线（amazon_ppc.py 2 处、competitor_affiliate_intel.py 1 处、sku_health.py 1 处、voc_miner.py 1 处）",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**",
+        "venv/**",
+        "__pycache__/**"
+      ],
+      "file_glob": "ad_growth/*.py",
+      "id": "bypass_hardcoded_inventory_90_comparisons",
+      "max_allowed_occurrences": 5,
+      "pattern": "<\\s*90\\.0",
+      "pattern_kind": "regex",
+      "repo": "AD-Growth"
+    },
+    "bypass_hardcoded_poaching_net_contribution_20": {
+      "debt_status": "tracked_debt",
+      "description": "锁定 competitor_affiliate_intel.py:304 内联硬编码 20.0% 净贡献底线扣减表达式（effective_exact - 20.0）存量 1 处",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**",
+        "venv/**",
+        "__pycache__/**"
+      ],
+      "file_glob": "ad_growth/competitor_affiliate_intel.py",
+      "id": "bypass_hardcoded_poaching_net_contribution_20",
+      "max_allowed_occurrences": 1,
+      "pattern": "effective_exact\\s*-\\s*20\\.0",
+      "pattern_kind": "regex",
+      "repo": "AD-Growth"
+    },
+    "bypass_hardcoded_s12_pro_to_m5_route_literal": {
+      "debt_status": "tracked_debt",
+      "description": "锁定 poach_offer_inputs.py:34 内联硬编码性价比主力款切款元组 (\"S12_PRO\", \"M5\") 存量 1 处，防止多处硬编码切款映射导致导流分裂",
+      "exclude_paths": [
+        "tests/**",
+        "tmp/**",
+        ".venv/**",
+        "venv/**",
+        "__pycache__/**"
+      ],
+      "file_glob": "ad_growth/*.py",
+      "id": "bypass_hardcoded_s12_pro_to_m5_route_literal",
+      "max_allowed_occurrences": 1,
+      "pattern": "return\\s+\"S12_PRO\",\\s+\"M5\"",
+      "pattern_kind": "regex",
+      "repo": "AD-Growth"
+    }
+  },
+  "item_sha256": {
+    "AffiliatePoachingPlan": "6fadc8e87242c5b78ecf5f88102625d291802ac331d8d7ab437d552c6ff25c2b",
+    "AmazonSearchTermSlice": "63258251e408d8e526d7c862846bb0b883105e7cf1107cf99dc1706383798904",
+    "ChannelOffer": "d3fe3cb7215badbd8b5a0a64f9aff478730f64827e88fd8c336d7b13d70f34ca",
+    "InventoryPool": "282a8104a53a93d16ee3e4c189a545c2378b7437d5b377b78aafc0efb47bd6ec",
+    "SKU": "1bd4b7f74636ca97bb89d30a450696aa739df5d8808cd608a6e0116a31f5e721",
+    "bypass_hardcoded_eu_vat_119_divisor": "e41194bbb36cabafa1cc92e48c21d6dda9131031e5ef0f4992dfc68faf911aef",
+    "bypass_hardcoded_inventory_90_comparisons": "778b91469c9a6ea52cf09b2eb7cd2db1f851899cded0703b419f46d9c0784bde",
+    "bypass_hardcoded_poaching_net_contribution_20": "031fe0611ac113294d6c95b727c27aa3c266e5e33b90f2f81d07a780db38650e",
+    "bypass_hardcoded_s12_pro_to_m5_route_literal": "cbc814b3a2a47907ad8aa5d96885f7e15130bf837a59d2104054c7f845274c6c",
+    "caliber_amazon_acos_to_dtc_roas_conversion": "3ae9ca37adae62db2eeb84c7b9fd794ea4cdc7f42671b34645071aee4c4612d2",
+    "caliber_available_inventory_watermark_pct": "8c2b630f340c0c6e831906cff671663577b4765ef467ecb2a536c3bbb95383b5",
+    "caliber_creator_retained_net_contribution_pct": "98cadb3a9495b9806431d3f9e5fc345fe0bac11de3f793dd907d5c2862d29ced",
+    "caliber_eu_vat_stripped_effective_margin_pct": "9ff259af2173fae3604c836acdf74004e7167be7eaeaded59a0cd0de33841d9a",
+    "caliber_na_pre_tax_gross_margin_pct": "bcba8e912a46652a04ccdb133dbb95ef082b8b2a3aaa99002b2e61f5a3218357",
+    "caliber_poaching_raw_commission_capacity_pct": "7b9fbf182f4880439f549e02c15c9b17306b71b9db724c7ae9581bb5d5fc9241",
+    "cw_amazon_seller_central_search_term_acos": "48d04fcd640c48288a76de138c855d5212aafd9e1dafc00fc79750c42db84713",
+    "cw_erp_fba_inventory_ledger": "9e0cf38be28390358a602e6cfde640f5e80e2ba813aa9315c4881e827da216ee",
+    "cw_eu_vat_inclusive_retail_price": "b3c5f9f688d06316d3b24fa7dfc2fc24e714b8202590f71c671502e73e3a2652",
+    "cw_poaching_primary_to_fallback_sku_route": "fa6c215192a9b57a8dd11efadc7486cc947b13bc105f70c87dbd914407a1857d",
+    "cw_shopify_dtc_pre_tax_net_sales": "562ad5019370b914231d664f6862852d5cb2465863bd1ea6449a33add613fdfd",
+    "cw_tiktok_shop_net_margin_field": "4b46c38f2c4be187a73d502105edc05c6d7f3aff23220007da2b53e5557d2f93",
+    "gate_analyze_competitor_affiliate_landscape": "8c8d94fa0612bc5d9ee17a88b60453eeb6600e1ac7eb971139a4986f5c124487",
+    "gate_omnichannel_sku_profit_and_inventory": "d02225e8ec09b40d8a03319496dd377651a0f2ea3f860bedbdc58f9916f8f6d9",
+    "gate_poaching_counter_offer_approval": "331655427b4a91f2f99211c1745b21ed0a569f343af93edceaf661bed7238570",
+    "policy_amazon_14d_attribution_negative_freeze": "20c09b79bba58ac6d517d4eb3bd23a4df7a0134f47bc15345bd1d691a32f4830",
+    "policy_c24_target_roas_margin_unification_hold": "21a759549712c61cacf13b0394288c252b37fdef8279916c72fd3615976a1f8b",
+    "policy_erp_realtime_inventory_sync_sla": "c74f8fbff5a147ca07b3e78857005c2bf80ed1ccaad10da1aa47e19c5f1a23af",
+    "policy_eu_19pct_vat_stripping_rule": "025c73e74e495c90e5291f1f8d1c90f64449439556dcb32e9d62143f57d6bddf",
+    "policy_inventory_90pct_sku_reroute_to_m5": "4f2e343de971f1a419281a4df82e5c6fc6dcfaa7ba644a370dfca3bb3ae77809",
+    "policy_net_contribution_20pct_hard_floor": "fad278c14083773c0dcb689ae56140228ab0814837728b7d25d92d67cccc6ae6",
+    "policy_raw_capacity_5pct_commission_hard_reject": "a6f668bfb893f87eb9ab48a5c0bc01077cc96d8bf07f5c7213a6092c65bfbb4d"
+  },
+  "lock_version": "ontokit.lock/v1",
+  "manifest": {
+    "asof": "2026-12-19",
+    "domain_id": "omnichannel_margin_inventory",
+    "owners": [
+      "dtc-finance-owner",
+      "supply-chain-omnichannel-owner",
+      "ad-growth-platform-owner"
+    ],
+    "qualifier_profile": "omnichannel_margin_inventory",
+    "schema_version": "ontokit.domain/v1",
+    "target_repos": [
+      {
+        "notes": "锚定 competitor_affiliate_intel.py 欧盟 19% VAT 剥离与 20% 净贡献/5% 提佣容量计算、poach_offer_inputs.py 主力款切款路由（S12_PRO -> M5）、economics.py 全渠道毛利库存硬闸及 amazon_ppc.py 14 天归因冻结与 A10 协同门禁",
+        "repo": "AD-Growth",
+        "verified_rev": "4029f0f"
+      },
+      {
+        "notes": "锚定 CONFLICTS.md C21 广告费率/ACOS vs ROAS 双阈值、C24 目标 ROAS 倒推公式待裁决台账及 ad:rule:attribution-maturity 归因成熟度铁律",
+        "repo": "AD-Agent",
+        "verified_rev": "b1a8a3a"
+      }
+    ],
+    "title": "全渠道欧盟 VAT 剥离净贡献、90% 库存切款导流与联盟提佣容量治理语义域"
+  },
+  "mcp_resources": {
+    "ontology://omnichannel_margin_inventory/action-gates": {
+      "count": 3
+    },
+    "ontology://omnichannel_margin_inventory/calibers": {
+      "excluded_hold_ids": [],
+      "exported_count": 6
+    },
+    "ontology://omnichannel_margin_inventory/crosswalks": {
+      "count": 6
+    },
+    "ontology://omnichannel_margin_inventory/policies": {
+      "excluded_hold_ids": [
+        "policy_c24_target_roas_margin_unification_hold"
+      ],
+      "exported_count": 6
+    }
+  },
+  "policies": {
+    "policy_amazon_14d_attribution_negative_freeze": {
+      "applies_to_scope": {
+        "channels": [
+          "amazon_halo"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "NEGATIVE_FREEZE_WINDOW_DAYS",
+          "locator_kind": "ast_assign",
+          "path": "ad_growth/amazon_ppc.py",
+          "pinned_line": 14,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "analyze_amazon_search_terms",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/amazon_ppc.py",
+          "pinned_line": 216,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "ad:rule:attribution-maturity",
+        "expected_topic_keywords": [
+          "归因成熟度",
+          "80%"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json:1"
+      },
+      "conflict_flags": [],
+      "epistemic_kind": "fact",
+      "governance_state": "enforced",
+      "id": "policy_amazon_14d_attribution_negative_freeze",
+      "name": "Amazon 搜索词未满 14 天归因成熟窗口严禁执行精确否词冻结锁",
+      "rule_kind": "threshold_min",
+      "unit": "days",
+      "value": 14
+    },
+    "policy_c24_target_roas_margin_unification_hold": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "amazon_halo"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_sku_economics_gate",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/economics.py",
+          "pinned_line": 65,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C24",
+        "expected_topic_keywords": [
+          "ROAS",
+          "TCPL",
+          "毛利率"
+        ],
+        "resolution_state": "pending",
+        "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/CONFLICTS.md:46"
+      },
+      "conflict_flags": [
+        "CONFLICTS#C24_PENDING_BUSINESS_SIGNOFF"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "hold_pending_signoff",
+      "id": "policy_c24_target_roas_margin_unification_hold",
+      "name": "全渠道目标 ROAS 与目标净利率倒推公式跨文档冲突签核隔离锁（C24）",
+      "owner": "dtc-finance-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "derived_formula",
+      "unit": "formula",
+      "value": "TODO-confirm: 待财务与投放团队在飞书裁决台对 CONFLICTS#C24（1/(GM-NM) vs breakeven*(1+NM/GM)）完成正式签核"
+    },
+    "policy_erp_realtime_inventory_sync_sla": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "tiktok_shop",
+          "amazon_halo"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "DEFAULT_SKU_PROFILES[\"S12_PRO\"]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/runtime_config.py",
+          "pinned_line": 53,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [
+        "EXTERNAL_ERP_WMS_SYNC_UNCONNECTED"
+      ],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "shadow_audit",
+      "id": "policy_erp_realtime_inventory_sync_sla",
+      "name": "外部 ERP / FBA 实时可售库存向 AD-Growth 同步最大延迟 SLA",
+      "owner": "supply-chain-omnichannel-owner",
+      "review_cycle_days": 60,
+      "rule_kind": "threshold_max",
+      "unit": "minutes",
+      "value": "TODO-confirm: 请供应链与 ERP 中台 owner 确认 FBA 及海外仓可售库存同步至 AD-Growth DuckDB 的分钟级 SLA（如 <=15min 或小时级），未接入前严禁杜撰假阈值充当 enforced"
+    },
+    "policy_eu_19pct_vat_stripping_rule": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "tiktok_shop"
+        ],
+        "markets": [
+          "EU",
+          "DE",
+          "FR"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 256,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_creator_affiliate_rows",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/creator_affiliate.py",
+          "pinned_line": 99,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_binding": {
+        "conflict_id": "CONFLICTS#C21",
+        "expected_topic_keywords": [
+          "ROAS",
+          "ACOS",
+          "TikTok"
+        ],
+        "resolution_state": "resolved",
+        "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/CONFLICTS.md:43"
+      },
+      "conflict_flags": [],
+      "epistemic_kind": "fact",
+      "governance_state": "enforced",
+      "id": "policy_eu_19pct_vat_stripping_rule",
+      "name": "欧盟市场 19% 增值税（1.19 税基除数）前置强制剥离规则",
+      "rule_kind": "derived_formula",
+      "unit": "tax_formula",
+      "value": {
+        "eu_vat_divisor": 1.19,
+        "eu_vat_rate_pct": 19.0,
+        "refund_deduction_pct": 6.5,
+        "vat_stripped_gm_formula": "(1.0 - 1.19 * (1.0 - base_gm / 100.0)) * 100.0"
+      }
+    },
+    "policy_inventory_90pct_sku_reroute_to_m5": {
+      "applies_to_scope": {
+        "channels": [
+          "shopify_dtc",
+          "tiktok_shop",
+          "amazon_halo"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=min_inventory_safe_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 252,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "sku_route",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/poach_offer_inputs.py",
+          "pinned_line": 26,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 256,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_inventory_90pct_sku_reroute_to_m5",
+      "name": "库存低于 90.0% 自动冻结站外扩量并触发主力款切款导流（S12_PRO -> M5）",
+      "owner": "supply-chain-omnichannel-owner",
+      "review_cycle_days": 14,
+      "rule_kind": "threshold_min",
+      "unit": "%",
+      "value": 90.0
+    },
+    "policy_net_contribution_20pct_hard_floor": {
+      "applies_to_scope": {
+        "channels": [
+          "tiktok_shop",
+          "shopify_dtc"
+        ],
+        "markets": [
+          "NA",
+          "EU"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "PARAMETER_SCHEMA[key=tiktok_min_margin_pct]",
+          "locator_kind": "ast_dict_key",
+          "path": "ad_growth/parameter_schema.py",
+          "pinned_line": 192,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 256,
+          "repo": "AD-Growth"
+        },
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "evaluate_creator_affiliate_rows",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/creator_affiliate.py",
+          "pinned_line": 99,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_net_contribution_20pct_hard_floor",
+      "name": "联盟反报价与达人白名单放量 20.0% 净贡献率硬底线",
+      "owner": "dtc-finance-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "threshold_min",
+      "unit": "%",
+      "value": 20.0
+    },
+    "policy_raw_capacity_5pct_commission_hard_reject": {
+      "applies_to_scope": {
+        "markets": [
+          "NA",
+          "EU"
+        ],
+        "surfaces": [
+          "mcp_tool"
+        ]
+      },
+      "bindings": [
+        {
+          "binding_state": "verified_present",
+          "locator_expr": "plan_momcozy_affiliate_poaching_counter_offer",
+          "locator_kind": "ast_func",
+          "path": "ad_growth/competitor_affiliate_intel.py",
+          "pinned_line": 256,
+          "repo": "AD-Growth"
+        }
+      ],
+      "conflict_flags": [],
+      "epistemic_kind": "supplied_policy",
+      "governance_state": "enforced",
+      "id": "policy_raw_capacity_5pct_commission_hard_reject",
+      "name": "原始提佣容量（Raw Capacity）低于 5.0% 硬拒联盟加佣升级",
+      "owner": "dtc-finance-owner",
+      "review_cycle_days": 30,
+      "rule_kind": "threshold_min",
+      "unit": "%",
+      "value": 5.0
+    }
+  },
+  "qualifier_profile": "omnichannel_margin_inventory",
+  "source_domain_sha256": "58b1d33403e654cfc400de30adbe728cbc1e15bc6721a50c32d42be9221c6102",
+  "todo_confirm_blockers": [
+    {
+      "field": "qualifiers.margin_basis",
+      "item_id": "caliber_creator_retained_net_contribution_pct",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请财务与 ERP 仓配 owner 确认达人退货实物二次销售折损率是否并入 retained_net_gmv 扣减项"
+    },
+    {
+      "field": "conflict_binding.resolution_state",
+      "item_id": "policy_c24_target_roas_margin_unification_hold",
+      "max_allowed_state": "hold_pending_signoff",
+      "reason": "pending conflict CONFLICTS#C24"
+    },
+    {
+      "field": "value",
+      "item_id": "policy_c24_target_roas_margin_unification_hold",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 待财务与投放团队在飞书裁决台对 CONFLICTS#C24（1/(GM-NM) vs breakeven*(1+NM/GM)）完成正式签核"
+    },
+    {
+      "field": "value",
+      "item_id": "policy_erp_realtime_inventory_sync_sla",
+      "max_allowed_state": "shadow_audit",
+      "reason": "TODO-confirm: 请供应链与 ERP 中台 owner 确认 FBA 及海外仓可售库存同步至 AD-Growth DuckDB 的分钟级 SLA（如 <=15min 或小时级），未接入前严禁杜撰假阈值充当 enforced"
+    }
+  ]
+}

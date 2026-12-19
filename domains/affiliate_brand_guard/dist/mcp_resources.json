@@ -1,0 +1,938 @@
+{
+  "ontology://affiliate_brand_guard/action-gates": {
+    "bundle_sha256": "83380fa29a66019069d34a40513cfc779c24397b5f129b7b5e3ccb403037c4cf",
+    "domain_id": "affiliate_brand_guard",
+    "items": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "register_brand_aff_mcp_tools",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_aff_mcp_tools.py",
+            "pinned_line": 79,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TOOL_METADATA[\"scan_offsite_brand_bidding_violations\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 96,
+            "repo": "AD-Growth"
+          }
+        ],
+        "evaluated_policies": [
+          "policy_official_whitelist_domains_lock",
+          "policy_ssrf_private_network_and_metadata_block",
+          "policy_default_zero_cost_safety_lock",
+          "policy_operator_role_for_live_serp_and_uncloak"
+        ],
+        "id": "gate_scan_offsite_brand_bidding",
+        "min_rbac_role": "operator",
+        "name": "站外品牌词违规竞价扫描与零信任解链门禁",
+        "required_calibers": [
+          "caliber_paid_serp_hijack_hit_rate",
+          "caliber_uncloak_hops_and_ssrf_block_rate",
+          "caliber_heuristic_monthly_commission_bleed_usd"
+        ],
+        "surface_type": "mcp_tool",
+        "target_identifier": "brand_aff_mcp_tools.scan_offsite_brand_bidding_violations",
+        "verdict_contract": {
+          "allowed": {
+            "condition": "调用者具备 operator/admin 角色，CSV 行数 <= 5000 且所有动态解链跳均通过 validated_public_ip_pins 公网 IP 校验，返回确定性劫持裁决与 BG-* 证据编号"
+          },
+          "fail_closed": true,
+          "filtered": {
+            "condition": "默认 max_cost_usd == 0.0 触发 PAID_SERP_SKIPPED_MAX_COST_ZERO、输入含非 paid 自然结果行被剔除，或 guest 角色仅读取离线内置样本/只读简报时，自动剥离实时付费抓取动作",
+            "error_code": "PAID_SERP_SKIPPED_MAX_COST_ZERO",
+            "require_loss_report": true
+          },
+          "violation": {
+            "condition": "guest 越权请求实时外部扫描/网络解链、目标 URL 命中私网/云元数据 IP 触发 BLOCKED_SSRF_GUARD，或上传 CSV 超过 5000 行防截断上限，立即 Fail-Closed 阻断",
+            "error_code": "BLOCKED_SSRF_GUARD"
+          }
+        }
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "register_autopilot_mcp_tools",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/autopilot_mcp_tools.py",
+            "pinned_line": 39,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "execute_monid_brand_guard_serp",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/live_autopilot_service.py",
+            "pinned_line": 97,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TOOL_METADATA[\"monid_live_brand_bidding_serp_sweep\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 89,
+            "repo": "AD-Growth"
+          }
+        ],
+        "evaluated_policies": [
+          "policy_default_zero_cost_safety_lock",
+          "policy_operator_role_for_live_serp_and_uncloak",
+          "policy_v6_official_ad_payers_zero_click_whitelist",
+          "policy_v6_nine_country_three_tier_patrol_tickets"
+        ],
+        "id": "gate_monid_live_brand_bidding_serp_sweep",
+        "min_rbac_role": "operator",
+        "name": "Monid 实时付费 SERP 品牌词抓捕与钱包熔断门禁",
+        "required_calibers": [
+          "caliber_zero_dollar_cache_hit_ratio",
+          "caliber_paid_serp_hijack_hit_rate"
+        ],
+        "surface_type": "mcp_tool",
+        "target_identifier": "autopilot_mcp_tools.monid_live_brand_bidding_serp_sweep",
+        "verdict_contract": {
+          "allowed": {
+            "condition": "调用者具备 operator/admin 角色，MONID_API_KEY 已就绪、max_cost_zero_lock=False 且 allow_monid_paid_wallet=True，预估花费同时满足单次 <= $0.50 与工作区单日 <= $5.00 上限"
+          },
+          "fail_closed": true,
+          "filtered": {
+            "condition": "查询词命中 7 天未过期本地 SHA-256 缓存（$0 零调用返回缓存快照），或批量词表在中途触及 max_cost_usd 上限时截断后续付费调用并记入 scan_errors",
+            "error_code": "BLOCKED_MAX_COST_CAP",
+            "require_loss_report": true
+          },
+          "violation": {
+            "condition": "guest 越权发起付费 SERP 调用、触发 max_cost_zero_lock 或 Monid 充值钱包处于关闭状态，立即返回确定性错误码 BLOCKED_MONID_PAID_WALLET_DISABLED",
+            "error_code": "BLOCKED_MONID_PAID_WALLET_DISABLED"
+          }
+        }
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "build_enforcement_document",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 172,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "planned_target",
+            "locator_expr": "export_v6_clawback_evidence_bundle",
+            "locator_kind": "ast_func",
+            "note": "远端 v6.0.0-beta1 结构化英文拒付清退证据包批量导出入口。",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "repo": "AD-Growth"
+          }
+        ],
+        "evaluated_policies": [
+          "policy_official_whitelist_domains_lock",
+          "policy_operator_role_for_live_serp_and_uncloak",
+          "policy_clawback_settlement_sla_hold"
+        ],
+        "id": "gate_v6_clawback_enforcement_evidence_pack",
+        "min_rbac_role": "operator",
+        "name": "英文联盟拒付清退（Clawback）证据包生成与法务复核门禁",
+        "required_calibers": [
+          "caliber_heuristic_monthly_commission_bleed_usd",
+          "caliber_clawback_recovered_commission_usd"
+        ],
+        "surface_type": "mcp_tool",
+        "target_identifier": "brand_bidding_guard.build_enforcement_document",
+        "verdict_contract": {
+          "allowed": {
+            "condition": "具备 operator/admin 角色且案件定性为 P0_AFFILIATE_TM_HIJACK / P0_COMPETITOR_TM_INFRINGEMENT / P0_COPYCAT_PHISHING，生成含联盟网络、Publisher ID、跳链依据与法务复核免责声明的英文执法函草案"
+          },
+          "fail_closed": true,
+          "filtered": {
+            "condition": "当终端落地页仅为 static_innermost_unverified 静态解包或财务锁账结算窗口处于 hold_pending_signoff 时，仅输出运营调查草案并剥离自动财务扣款指令",
+            "error_code": "FILTERED_STATIC_UNVERIFIED_CLAWBACK_DRAFT",
+            "require_loss_report": true
+          },
+          "violation": {
+            "condition": "guest 角色尝试导出外部执法拒付证据包，或缺失关键付费 SERP 取证字段（keyword / market / ad_url）试图伪造拒付工单",
+            "error_code": "VIOLATION_CLAWBACK_EVIDENCE_OR_RBAC_DENIED"
+          }
+        }
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://affiliate_brand_guard/action-gates"
+  },
+  "ontology://affiliate_brand_guard/calibers": {
+    "bundle_sha256": "83380fa29a66019069d34a40513cfc779c24397b5f129b7b5e3ccb403037c4cf",
+    "domain_id": "affiliate_brand_guard",
+    "excluded_hold_ids": [],
+    "items": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_brand_result",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_aff_service.py",
+            "pinned_line": 83,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "evaluate_brand_ad",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 120,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "MAX(COUNT(paid_serp_incidents), 1)",
+        "description": "在已过滤非付费自然结果（serp_item_type=paid）的品牌词 SERP 样本中，命中联盟追踪指纹并被裁决为 P0_AFFILIATE_TM_HIJACK 的违规广告占比。",
+        "formula_expr": "COUNT(incidents WHERE verdict == 'P0_AFFILIATE_TM_HIJACK') / MAX(COUNT(paid_serp_incidents), 1)",
+        "governance_state": "enforced",
+        "id": "caliber_paid_serp_hijack_hit_rate",
+        "name": "付费 SERP 品牌词联盟劫持命中率口径",
+        "numerator": "p0_affiliate_hijack_count",
+        "qualifiers": {
+          "country_market": "US",
+          "evidence_grade": "verified_redirect_chain",
+          "keyword_tier": "ALL_TIERS"
+        },
+        "unit": "ratio",
+        "value_type": "ratio"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_network_uncloak",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 201,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "validated_public_ip_pins",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/security.py",
+            "pinned_line": 355,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "MAX(COUNT(network_uncloak_hops), 1)",
+        "description": "动态解链逐跳执行 DNS 解析公网 IP Pinning（1 <= max_hops <= 8，单 URL <= 16KB），统计命中私网/回环/CGNAT/云元数据地址被 BLOCKED_SSRF_GUARD 阻断的异常跳占比。",
+        "formula_expr": "COUNT(hops WHERE guard_result == 'BLOCKED_SSRF_GUARD') / MAX(COUNT(network_uncloak_hops), 1)",
+        "governance_state": "enforced",
+        "id": "caliber_uncloak_hops_and_ssrf_block_rate",
+        "name": "零信任动态解链跳数与 SSRF 安全拦截率口径",
+        "numerator": "blocked_ssrf_guard_hops",
+        "qualifiers": {
+          "country_market": "ALL_MARKETS",
+          "evidence_grade": "zero_trust_ip_pin",
+          "keyword_tier": "N/A"
+        },
+        "unit": "ratio",
+        "value_type": "ratio"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "execute_monid_brand_guard_serp",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/live_autopilot_service.py",
+            "pinned_line": 97,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_POLICY[\"cache_ttl_days\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/data_hub_store.py",
+            "pinned_line": 22,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "MAX(cache_hits + calls_made, 1)",
+        "description": "Monid 付费 SERP 巡检基于 scoped_cache_key（connector_id + term + market + workspace slot）优先读取 7 天有效期 DuckDB/Markdown 缓存，统计 $0 零成本缓存命中次数占总查询词次数的比例。",
+        "formula_expr": "cache_hits / MAX(cache_hits + calls_made, 1)",
+        "governance_state": "enforced",
+        "id": "caliber_zero_dollar_cache_hit_ratio",
+        "name": "品牌词巡检 7 天重复缓存 $0 命中率口径",
+        "numerator": "cache_hits",
+        "qualifiers": {
+          "country_market": "ALL_MARKETS",
+          "evidence_grade": "serp_snapshot",
+          "keyword_tier": "ALL_TIERS"
+        },
+        "unit": "ratio",
+        "value_type": "ratio"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "estimate_commission_bleed",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 76,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "denominator": "1",
+        "description": "基于词级先验点击量（TM_CORE=1200 / TM_PLUS_COUPON=800 / TM_SKU=450）、国家系数、排名位置权重、3.5% 假设转化率、匹配 SKU AOV 与 12.0% 假设佣金率估算的月度潜在被劫持佣金（明确标注非财务实绩）。",
+        "disambiguation_group": "affiliate_commission_loss_vs_clawback",
+        "formula_expr": "prior_clicks * market_factor * position_factor * 0.035 * effective_aov_usd * 0.12",
+        "governance_state": "enforced",
+        "id": "caliber_heuristic_monthly_commission_bleed_usd",
+        "name": "品牌词劫持月度佣金流失启发式先验估算口径",
+        "numerator": "est_monthly_commission_bleed_usd",
+        "qualifier_badge": "SERP启发式月度佣金流失先验(非财务入账值)",
+        "qualifiers": {
+          "country_market": "US",
+          "evidence_grade": "heuristic_prior",
+          "keyword_tier": "TM_CORE"
+        },
+        "unit": "USD",
+        "value_type": "decimal"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "build_enforcement_document",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 172,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [
+          "EXTERNAL_AFFILIATE_SETTLEMENT_LEDGER_UNCONNECTED"
+        ],
+        "denominator": "1",
+        "description": "向联盟网络提交英文执法举证包后，在财务结算锁账期内实际被联盟平台核准拒付或冲回的违规佣金净额；因外部联盟财务结算回执台账尚未接入代码仓，严格锁定 shadow_audit。",
+        "disambiguation_group": "affiliate_commission_loss_vs_clawback",
+        "formula_expr": "SUM(approved_network_clawback_commission_usd)",
+        "governance_state": "shadow_audit",
+        "id": "caliber_clawback_recovered_commission_usd",
+        "name": "联盟违规拒付（Clawback）财务实际挽回佣金金额口径",
+        "numerator": "approved_network_clawback_commission_usd",
+        "qualifier_badge": "联盟财务结算实绩拒付挽回额(待接入结算单)",
+        "qualifiers": {
+          "country_market": "ALL_MARKETS",
+          "evidence_grade": "TODO-confirm: 请财务与联盟 owner 确认 Impact/Awin/CJ/PartnerBoost 结算锁账窗口（Net-30/Net-45）与拒付成功回执对账字段",
+          "keyword_tier": "ALL_TIERS"
+        },
+        "unit": "USD",
+        "value_type": "decimal"
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://affiliate_brand_guard/calibers"
+  },
+  "ontology://affiliate_brand_guard/crosswalks": {
+    "bundle_sha256": "83380fa29a66019069d34a40513cfc779c24397b5f129b7b5e3ccb403037c4cf",
+    "crosswalks": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "extract_affiliate_fingerprint",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 88,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "Impact 追踪链常被 Google 广告追踪模板或短链以 url=/u=/dest= 多层嵌套包裹，且单一母号 /c/<publisher_id> 下可由 subid/sub_id 挂载数百个二级买量媒体子号；静态解包仅覆盖明文参数，302 服务端跳链须开启 allow_network 才能穿透（redirect_uncloaker.py:97-101,154-174）。",
+        "entity_id": "AffiliatePartner",
+        "external_system": "Impact",
+        "external_term": "pxf.io / ojrq.net / evyy.net / sjv.io (/c/<publisher_id>, irclickid, irgwc, subid/sub_id)",
+        "granularity": "Tracking Hop (/c/<pid>) & Sub-ID",
+        "id": "cw_impact_redirect_fingerprint",
+        "internal_term": "fingerprint.{network,publisher_id,sub_id}",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "extract_affiliate_fingerprint",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 88,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "Awin 跳转通过 ued 参数嵌套着陆页，当前 v5.0.1 提取器仅锁定母账号 awinaffid 而未将 clickref 子渠道引用号拆分为独立主键，遇二级分销子号劫持时需按母号 awinaffid 发起连带拒付（redirect_uncloaker.py:105-107,156）。",
+        "entity_id": "AffiliatePartner",
+        "external_system": "Awin",
+        "external_term": "awin1.com/cread.php?awinaffid=<publisher_id>&clickref=<sub_id>&ued=<dest>",
+        "granularity": "Master Publisher Account (awinaffid)",
+        "id": "cw_awin_cread_fingerprint",
+        "internal_term": "fingerprint.publisher_id",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "extract_affiliate_fingerprint",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 88,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "当输入仅为已落地的 ?cjevent= 尾跳 URL 时，静态指纹可判定 network=CJ Affiliate 但无法还原中间跳 /click-<pid>- 里的媒体属性 ID，必须结合动态 HTTP 逐跳抓捕或联盟后台事件表反查母子号（redirect_uncloaker.py:108-110）。",
+        "entity_id": "AffiliatePartner",
+        "external_system": "CJ Affiliate",
+        "external_term": "anrdoezrs.net / dpbolvw.net / tkqlhce.com / jdoqocy.com (/click-<pid>-*, cjevent)",
+        "granularity": "Property Click Path & cjevent Token",
+        "id": "cw_cj_affiliate_click_chain",
+        "internal_term": "fingerprint.publisher_id",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "extract_affiliate_fingerprint",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 88,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "Rakuten linksynergy 暴露的 id 参数为 11 位加密推广位令牌而非财务结算明文 SID，且二级子流量标识位于 u1 参数，发起财务扣款前需在 Rakuten 报表完成密文令牌至结算主体映射（redirect_uncloaker.py:111-113）。",
+        "entity_id": "AffiliatePartner",
+        "external_system": "Rakuten Advertising",
+        "external_term": "click.linksynergy.com/deeplink?id=<encrypted_token>&mid=<merchant>&u1=<sub_id>&murl=<dest>",
+        "granularity": "Encrypted Site Token (id)",
+        "id": "cw_rakuten_linksynergy_token",
+        "internal_term": "fingerprint.publisher_id",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "scan_affiliate_fingerprint_chain",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 177,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "二级聚合联盟（Sub-network）常与主联盟（如 Impact/Awin）形成双层重定向嵌套，外层参数 uid/pb_aff_id 标识下游真实买量客，内层落地参数却显示聚合商母号，取证必须保留首跳匹配（scan_affiliate_fingerprint_chain 首中即返，redirect_uncloaker.py:114-117,177-182）。",
+        "entity_id": "AffiliatePartner",
+        "external_system": "PartnerBoost / Linkbux / BrandReward",
+        "external_term": "partnerboost.com / linkbux.com / brandreward.com (uid / aff_id / pb_aff_id)",
+        "granularity": "Aggregator Sub-Network UID",
+        "id": "cw_subnetwork_partnerboost_linkbux",
+        "internal_term": "fingerprint.{network,publisher_id}",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "planned_target",
+            "locator_expr": "V6_EXTENDED_AFFILIATE_FINGERPRINTS",
+            "locator_kind": "ast_assign",
+            "note": "v6.0.0-beta1 Webgains/Fosho/Recomsale 指纹扩展契约点，本地 v5.0.1 尚未合入。",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "远端 v6.0.0-beta1 新增欧洲联盟 Webgains（wgcampaignid 母号 + clickref 子号）及跨境联盟 Fosho / Recomsale 追踪域名与嵌套参数校准；本地 v5.0.1 尚未内置该三家专用规则，未带通用 utm_medium=affiliate 时会落入 P1 未归因拦截复核。",
+        "entity_id": "AffiliatePartner",
+        "external_system": "Webgains / Fosho / Recomsale (v6 Calibrated)",
+        "external_term": "track.webgains.com (wgprogramid/wgcampaignid/clickref) / fosho / recomsale",
+        "granularity": "EU & Cross-Border Nested Sub-ID Fingerprint",
+        "id": "cw_v6_webgains_fosho_recomsale_calibration",
+        "internal_term": "fingerprint.{network,publisher_id,sub_id}",
+        "match_precision": "narrow"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "execute_monid_brand_guard_serp",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/live_autopilot_service.py",
+            "pinned_line": 97,
+            "repo": "AD-Growth"
+          }
+        ],
+        "entity_id": "PaidSerpAdEvidence",
+        "external_system": "Monid Paid Google SERP Gateway",
+        "external_term": "monid_paid_google_serp.output.ads[]{keyword,market,position,ad_url,display_url}",
+        "granularity": "Paid Search Ad Slot",
+        "id": "cw_monid_paid_serp_gateway",
+        "internal_term": "PaidSerpAdEvidence",
+        "match_precision": "exact"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "OFFICIAL_WHITELIST_DOMAINS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 28,
+            "repo": "AD-Growth"
+          }
+        ],
+        "difference_note": "独立站与五大授权零售商按可注册主域名匹配，但 Amazon 16 国站点必须路径精确匹配 /(stores/)?momcozy 才授予 AMAZON_OFFICIAL_STORE；且静态未验真着陆页（terminal_observed=False 且 final_url!=ad_url）强制降级为 P1 复核以防伪造 display_url 绕过白名单（brand_bidding_guard.py:113-155）。",
+        "entity_id": "OfficialWhitelistEntity",
+        "external_system": "Momcozy Brand Whitelist & Amazon Storefront",
+        "external_term": "OFFICIAL_WHITELIST_DOMAINS + amazon.*/(stores/)?momcozy",
+        "granularity": "Registrable Domain & Storefront Path",
+        "id": "cw_official_whitelist_and_amazon_store",
+        "internal_term": "whitelist_kind",
+        "match_precision": "narrow"
+      }
+    ],
+    "domain_id": "affiliate_brand_guard",
+    "entities": [
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_SKU_PROFILES[\"M9\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/runtime_config.py",
+            "pinned_line": 27,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "MOMCOZY_KEYWORD_TIERS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 23,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "跨域联邦共享商品主数据主键（M9 / M5 / S12_PRO / AIR_1 / V2 / JELLY_BRA），在品牌防劫持域用于 TM_SKU 型号品牌词分级匹配与违规佣金流失 AOV 加权测算。",
+        "id": "SKU",
+        "key_fields": [
+          "sku_code"
+        ],
+        "kind": "product_master",
+        "label": "规范商品单元 (Canonical SKU)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "extract_affiliate_fingerprint",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 88,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "从重定向追踪链提取的联盟网络（Impact / Awin / CJ / Rakuten / PartnerBoost / ShareASale / Amazon Associates 等）、母账号 publisher_id 及二级买量子号 sub_id。",
+        "id": "AffiliatePartner",
+        "key_fields": [
+          "network",
+          "publisher_id"
+        ],
+        "kind": "affiliate_publisher_identity",
+        "label": "联盟网络与媒体流量主身份 (Affiliate Network & Publisher)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "_brand_result",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_aff_service.py",
+            "pinned_line": 83,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "Google Paid SERP 捕获的品牌词竞价原始证据行（含 BG-<sha256_12> 证据主键、keyword、market、position、ad_url、display_url、final_url_basis 与时间戳）。",
+        "id": "PaidSerpAdEvidence",
+        "key_fields": [
+          "evidence_id",
+          "ad_url"
+        ],
+        "kind": "paid_serp_observation",
+        "label": "付费搜索广告取证快照 (Paid SERP Ad Evidence)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "OFFICIAL_WHITELIST_DOMAINS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 28,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "获准投放 Momcozy 品牌词的官方直营主站（SELF_OFFICIAL）、五大授权零售/医保伙伴（AUTHORIZED_PARTNER）及 Amazon 官方旗舰店路径（AMAZON_OFFICIAL_STORE）。",
+        "id": "OfficialWhitelistEntity",
+        "key_fields": [
+          "registrable_domain",
+          "whitelist_kind"
+        ],
+        "kind": "authorized_brand_domain",
+        "label": "官方直营与授权零售白名单实体 (Official & Authorized Whitelist)"
+      },
+      {
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "evaluate_brand_ad",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 120,
+            "repo": "AD-Growth"
+          }
+        ],
+        "description": "经联盟优先裁决链定性的违规案件（P0_AFFILIATE_TM_HIJACK / P0_COPYCAT_PHISHING / P0_COMPETITOR_TM_INFRINGEMENT / P1_COUPON_PARASITE_ARBITRAGE）及配套英文拒付/投诉草案。",
+        "id": "BrandViolationCase",
+        "key_fields": [
+          "evidence_id",
+          "verdict"
+        ],
+        "kind": "brand_bidding_incident",
+        "label": "品牌词违规裁决与拒付案件 (Brand Bidding Violation Case)"
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://affiliate_brand_guard/crosswalks"
+  },
+  "ontology://affiliate_brand_guard/policies": {
+    "bundle_sha256": "83380fa29a66019069d34a40513cfc779c24397b5f129b7b5e3ccb403037c4cf",
+    "domain_id": "affiliate_brand_guard",
+    "excluded_hold_ids": [
+      "policy_clawback_settlement_sla_hold"
+    ],
+    "items": [
+      {
+        "applies_to_scope": {
+          "markets": [
+            "US",
+            "CA",
+            "GB",
+            "DE",
+            "FR"
+          ],
+          "surfaces": [
+            "mcp_tool"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "OFFICIAL_WHITELIST_DOMAINS[\"SELF_OFFICIAL\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 29,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "OFFICIAL_WHITELIST_DOMAINS[\"AUTHORIZED_PARTNER\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "pinned_line": 30,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_binding": {
+          "conflict_id": "CONFLICTS#C14",
+          "expected_topic_keywords": [
+            "归因差异",
+            "30%"
+          ],
+          "resolution_state": "resolved",
+          "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/CONFLICTS.md:36"
+        },
+        "conflict_flags": [],
+        "epistemic_kind": "fact",
+        "governance_state": "enforced",
+        "id": "policy_official_whitelist_domains_lock",
+        "name": "官方直营主站（momcozy.com）与五大授权伙伴白名单硬锁",
+        "rule_kind": "whitelist_domain",
+        "unit": "whitelist_domain_map",
+        "value": {
+          "AUTHORIZED_PARTNER": [
+            "aeroflowbreastpumps.com",
+            "babylist.com",
+            "target.com",
+            "walmart.com",
+            "boots.com"
+          ],
+          "SELF_OFFICIAL": [
+            "momcozy.com"
+          ]
+        }
+      },
+      {
+        "applies_to_scope": {
+          "surfaces": [
+            "mcp_tool",
+            "http_endpoint"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "EXPLICITLY_BLOCKED_IPS",
+            "locator_kind": "ast_assign",
+            "path": "ad_growth/security.py",
+            "pinned_line": 290,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "validated_public_ip_pins",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/security.py",
+            "pinned_line": 355,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "uncloak_redirect_chain",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/redirect_uncloaker.py",
+            "pinned_line": 290,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [],
+        "epistemic_kind": "fact",
+        "governance_state": "enforced",
+        "id": "policy_ssrf_private_network_and_metadata_block",
+        "name": "动态解链零信任 SSRF 私网、CGNAT 与云元数据网段硬阻断规则",
+        "rule_kind": "exact_lock",
+        "unit": "ssrf_security_contract",
+        "value": {
+          "block_private_loopback_link_local": true,
+          "cgnat_shared_cidr": "100.64.0.0/10",
+          "explicitly_blocked_ips": [
+            "169.254.0.23",
+            "169.254.169.254",
+            "100.100.100.200"
+          ],
+          "max_hops": 8,
+          "max_url_bytes": 16384
+        }
+      },
+      {
+        "applies_to_scope": {
+          "markets": [
+            "US",
+            "CA",
+            "GB",
+            "DE",
+            "FR"
+          ],
+          "surfaces": [
+            "mcp_tool"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "register_brand_aff_mcp_tools",
+            "locator_kind": "ast_func",
+            "path": "ad_growth/brand_aff_mcp_tools.py",
+            "pinned_line": 79,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "DEFAULT_POLICY[\"allow_monid_paid_wallet\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/data_hub_store.py",
+            "pinned_line": 22,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_binding": {
+          "conflict_id": "ad:rule:breaker",
+          "expected_topic_keywords": [
+            "熔断器",
+            "自动降级"
+          ],
+          "resolution_state": "resolved",
+          "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json:1"
+        },
+        "conflict_flags": [],
+        "epistemic_kind": "supplied_policy",
+        "governance_state": "enforced",
+        "id": "policy_default_zero_cost_safety_lock",
+        "name": "站外品牌词巡检默认 max_cost_usd=0.0 与付费钱包默认关闭零成本安全锁",
+        "owner": "brand-protection-ops-owner",
+        "review_cycle_days": 30,
+        "rule_kind": "threshold_max",
+        "unit": "USD",
+        "value": 0.0
+      },
+      {
+        "applies_to_scope": {
+          "surfaces": [
+            "mcp_tool",
+            "http_endpoint"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TOOL_METADATA[\"scan_offsite_brand_bidding_violations\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 96,
+            "repo": "AD-Growth"
+          },
+          {
+            "binding_state": "verified_present",
+            "locator_expr": "TOOL_METADATA[\"monid_live_brand_bidding_serp_sweep\"]",
+            "locator_kind": "ast_dict_key",
+            "path": "ad_growth/mcp_catalog_meta.py",
+            "pinned_line": 89,
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_binding": {
+          "conflict_id": "ad:rule:action-whitelist",
+          "expected_topic_keywords": [
+            "白名单",
+            "禁止自动执行"
+          ],
+          "resolution_state": "resolved",
+          "upstream_raw_source_ref": "AD-Agent/docs/knowledge/ad-agent-qa/graph/schema/rules.json:1"
+        },
+        "conflict_flags": [],
+        "epistemic_kind": "supplied_policy",
+        "governance_state": "enforced",
+        "id": "policy_operator_role_for_live_serp_and_uncloak",
+        "name": "发起付费 SERP 巡检与批量动态解链必须具备 operator 角色权限锁",
+        "owner": "security-platform-owner",
+        "review_cycle_days": 60,
+        "rule_kind": "exact_lock",
+        "unit": "rbac_gate_spec",
+        "value": {
+          "monid_live_brand_bidding_serp_sweep_min_role": "operator",
+          "network_uncloak_batch_max_rows": 20,
+          "scan_offsite_brand_bidding_violations_min_role": "operator",
+          "static_uncloak_batch_max_rows": 100
+        }
+      },
+      {
+        "applies_to_scope": {
+          "markets": [
+            "US",
+            "CA",
+            "GB",
+            "DE",
+            "FR",
+            "IT",
+            "ES",
+            "AU",
+            "NL"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "planned_target",
+            "locator_expr": "OFFICIAL_AD_PAYERS",
+            "locator_kind": "ast_assign",
+            "note": "远端 v6.0.0-beta1 Google Ads Transparency 付款主体零点击排己白名单，本地 v5.0.1 尚未合入。",
+            "path": "ad_growth/brand_bidding_guard.py",
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [
+          "V6_BETA1_PLANNED_CONTRACT"
+        ],
+        "epistemic_kind": "fact",
+        "governance_state": "shadow_audit",
+        "id": "policy_v6_official_ad_payers_zero_click_whitelist",
+        "name": "v6 official_ad_payers 广告透明中心主体零点击排己白名单",
+        "rule_kind": "whitelist_domain",
+        "unit": "payer_entity_whitelist",
+        "value": {
+          "official_ad_payers": [
+            "Momcozy Inc.",
+            "Hong Kong Lute Technology Co., Limited"
+          ],
+          "zero_click_self_ad_exclusion": true
+        }
+      },
+      {
+        "applies_to_scope": {
+          "markets": [
+            "US",
+            "CA",
+            "GB",
+            "DE",
+            "FR",
+            "EU"
+          ],
+          "surfaces": [
+            "patrol_cli",
+            "mcp_tool"
+          ]
+        },
+        "bindings": [
+          {
+            "binding_state": "planned_target",
+            "locator_expr": "NINE_COUNTRY_PATROL_TIERS",
+            "locator_kind": "ast_assign",
+            "note": "远端 v6.0.0-beta1 九国三层巡检工单路由表，本地 v5.0.1 仅内置 BRAND_MARKETS 五国（US/CA/GB/DE/FR）。",
+            "path": "ad_growth/brand_aff_service.py",
+            "repo": "AD-Growth"
+          }
+        ],
+        "conflict_flags": [
+          "V6_BETA1_PLANNED_CONTRACT"
+        ],
+        "epistemic_kind": "supplied_policy",
+        "governance_state": "shadow_audit",
+        "id": "policy_v6_nine_country_three_tier_patrol_tickets",
+        "name": "v6 九国三层频次品牌词巡检与分级执法工单策略",
+        "owner": "brand-protection-ops-owner",
+        "review_cycle_days": 30,
+        "rule_kind": "exact_lock",
+        "unit": "patrol_tier_matrix",
+        "value": {
+          "countries_9": [
+            "US",
+            "CA",
+            "GB",
+            "DE",
+            "FR",
+            "IT",
+            "ES",
+            "AU",
+            "NL"
+          ],
+          "patrol_tiers": [
+            "L1_CORE_TM_HIGH_FREQ",
+            "L2_SKU_COUPON_DAILY",
+            "L3_REGIONAL_ROTATION_SWEEP"
+          ]
+        }
+      }
+    ],
+    "mimeType": "application/json",
+    "uri": "ontology://affiliate_brand_guard/policies"
+  }
+}
