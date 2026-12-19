@@ -1,8 +1,12 @@
 import {
+  BookOpen,
   Boxes,
+  Compass,
+  Cpu,
   FileCode2,
   FlaskConical,
   GitFork,
+  Layers,
   LayoutGrid,
   Moon,
   PanelLeftClose,
@@ -15,21 +19,15 @@ import {
   Type,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { useAudienceLens } from "../context/AudienceLensContext";
 import type { RuntimeSnapshot } from "../runtime/engineClient";
 import type { StudioNavTarget, StudioRoute } from "../types/workbench";
+import { NAV_GROUP_LABELS, ROUTE_META_BY_LENS } from "../utils/plainLanguageMap";
 import { CommandPaletteModal } from "./CommandPaletteModal";
+import { GuidedTourBar } from "./GuidedTourBar";
 import { Badge } from "./ui/Badge";
 import { SolidButton } from "./ui/SolidButton";
 import { Zone0StatusPopover } from "./Zone0StatusPopover";
-
-const ROUTE_TITLES: Record<StudioRoute, { title: string; subtitle: string }> = {
-  portfolio: { title: "全域治理总览", subtitle: "4 大跨境业务域 · 173 项受控资产联邦账面" },
-  contracts: { title: "五元组契约台账", subtitle: "实体 / 映射 / 口径 / 策略 / 门禁与冲突指针" },
-  "blast-radius": { title: "影响面与消费投影", subtitle: "4 层拓扑依赖分析与三档蕴含保持投影" },
-  "mutation-lab": { title: "防伪变异与真钱回放", subtitle: "M1-M6 变异拦截与三大影子回放核验" },
-  scaffolder: { title: "新域脚手架向导", subtitle: "四大 Profile 模板与 TODO 晋升硬锁预览" },
-  "runtime-spec": { title: "双端运行引擎四态真值对照", subtitle: "Web Crypto SHA-256 实时验签与零共享闭包证明" },
-};
 
 const DOMAIN_SHORT_LABELS: Record<string, string> = {
   ad_performance_attribution: "广告投放归因",
@@ -45,6 +43,10 @@ interface AppShellProps {
   theme: "light" | "dark";
   fontScale: "standard" | "x-large";
   busy: boolean;
+  tourStep: number | null;
+  onStartTour: () => void;
+  onGoTourStep: (index: number) => void;
+  onCloseTour: () => void;
   onNavigate: (route: StudioRoute) => void;
   onNavigateTarget: (target: StudioNavTarget) => void;
   onSelectDomain: (domainId: string) => void;
@@ -63,6 +65,10 @@ export function AppShell({
   theme,
   fontScale,
   busy,
+  tourStep,
+  onStartTour,
+  onGoTourStep,
+  onCloseTour,
   onNavigate,
   onNavigateTarget,
   onSelectDomain,
@@ -73,6 +79,7 @@ export function AppShell({
   onRetryConnection,
   children,
 }: AppShellProps) {
+  const { lens, isBusiness, setLens } = useAudienceLens();
   const [narrowViewport, setNarrowViewport] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(max-width: 860px)").matches,
   );
@@ -104,18 +111,60 @@ export function AppShell({
 
   const collapsed = narrowViewport || manualCollapsed;
   const ps = snapshot.bundle.portfolio_summary;
-  const activeMeta = ROUTE_TITLES[route];
+  const routeMetaMap = ROUTE_META_BY_LENS[lens];
+  const groupLabels = NAV_GROUP_LABELS[lens];
+  const activeMeta = routeMetaMap[route];
+
+  const onboardingNav = [
+    { id: "welcome" as StudioRoute, label: routeMetaMap.welcome.navLabel, icon: Compass },
+    { id: "ecosystem" as StudioRoute, label: routeMetaMap.ecosystem.navLabel, icon: Layers },
+  ];
 
   const controlNav = [
-    { id: "portfolio" as StudioRoute, label: "全域治理总览", icon: LayoutGrid },
-    { id: "contracts" as StudioRoute, label: "五元组契约台账", icon: FileCode2 },
-    { id: "blast-radius" as StudioRoute, label: "影响面与消费投影", icon: GitFork },
+    { id: "portfolio" as StudioRoute, label: routeMetaMap.portfolio.navLabel, icon: LayoutGrid },
+    { id: "contracts" as StudioRoute, label: routeMetaMap.contracts.navLabel, icon: FileCode2 },
+    { id: "blast-radius" as StudioRoute, label: routeMetaMap["blast-radius"].navLabel, icon: GitFork },
   ];
 
   const labNav = [
-    { id: "mutation-lab" as StudioRoute, label: "防伪变异与回放", icon: FlaskConical },
-    { id: "scaffolder" as StudioRoute, label: "新域脚手架向导", icon: Sparkles },
+    { id: "mutation-lab" as StudioRoute, label: routeMetaMap["mutation-lab"].navLabel, icon: FlaskConical },
+    { id: "scaffolder" as StudioRoute, label: routeMetaMap.scaffolder.navLabel, icon: Sparkles },
+    { id: "runtime-spec" as StudioRoute, label: routeMetaMap["runtime-spec"].navLabel, icon: Cpu },
   ];
+
+  const renderNavGroup = (
+    title: string,
+    items: Array<{ id: StudioRoute; label: string; icon: typeof Compass }>,
+  ) => (
+    <div className="mb-4">
+      {!collapsed && <p className="mb-1.5 px-2 text-xs font-medium text-ink-secondary">{title}</p>}
+      <ul className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = route === item.id;
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                title={item.label}
+                className={`flex w-full items-center whitespace-nowrap rounded py-1.5 text-xs font-medium ${
+                  collapsed ? "justify-center px-0" : "gap-2 px-2"
+                } ${
+                  active
+                    ? "border border-outline-strong bg-container-low text-ink-primary"
+                    : "border border-transparent text-ink-secondary hover:bg-container-low hover:text-ink-primary"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 
   return (
     <div className="flex min-h-screen w-full overflow-x-hidden bg-surface text-ink-primary">
@@ -128,7 +177,11 @@ export function AppShell({
         {/* Brand */}
         <div className="flex h-[56px] items-center justify-between border-b border-outline px-3">
           {!collapsed ? (
-            <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate("welcome")}
+              className="flex min-w-0 items-center gap-2 text-left"
+            >
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-outline-strong bg-container-low">
                 <Boxes className="h-4 w-4 text-ink-primary" />
               </div>
@@ -137,14 +190,14 @@ export function AppShell({
                   OntoKit Studio
                 </p>
                 <p className="font-mono text-xs leading-tight text-ink-secondary">
-                  v{snapshot.bundle.version}
+                  {isBusiness ? "经营风控工作台" : `v${snapshot.bundle.version}`}
                 </p>
               </div>
-            </div>
+            </button>
           ) : (
             <button
               type="button"
-              onClick={() => onNavigate("portfolio")}
+              onClick={() => onNavigate("welcome")}
               title="OntoKit Studio"
               className="mx-auto flex h-7 w-7 items-center justify-center rounded border border-outline-strong bg-container-low"
             >
@@ -168,14 +221,14 @@ export function AppShell({
           <button
             type="button"
             onClick={() => onNavigate("scaffolder")}
-            title="新建业务域 (⌘N)"
-            className={`flex w-full items-center rounded border border-outline-strong bg-container-low py-1.5 text-xs font-medium text-ink-primary hover:bg-container ${
+            title={isBusiness ? "配置新业务场景 (⌘N)" : "新建业务域 (⌘N)"}
+            className={`flex w-full items-center whitespace-nowrap rounded border border-outline-strong bg-container-low py-1.5 text-xs font-medium text-ink-primary hover:bg-container ${
               collapsed ? "justify-center px-0" : "justify-between px-2.5"
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
               <Plus className="h-3.5 w-3.5 shrink-0" />
-              {!collapsed && "新建业务域"}
+              {!collapsed && (isBusiness ? "配置新业务场景" : "新建业务域")}
             </span>
             {!collapsed && <kbd className="font-mono text-xs text-ink-secondary">⌘N</kbd>}
           </button>
@@ -183,92 +236,34 @@ export function AppShell({
             type="button"
             onClick={() => setSearchOpen(true)}
             title="全局搜索 (⌘K)"
-            className={`flex w-full items-center rounded border border-outline bg-container py-1.5 text-xs text-ink-secondary hover:bg-container-low hover:text-ink-primary ${
+            className={`flex w-full items-center whitespace-nowrap rounded border border-outline bg-container py-1.5 text-xs text-ink-secondary hover:bg-container-low hover:text-ink-primary ${
               collapsed ? "justify-center px-0" : "justify-between px-2.5"
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
               <Search className="h-3.5 w-3.5 shrink-0" />
-              {!collapsed && "全局搜索"}
+              {!collapsed && (isBusiness ? "搜索公式与红线" : "全局搜索")}
             </span>
             {!collapsed && <kbd className="font-mono text-xs text-ink-secondary">⌘K</kbd>}
           </button>
         </div>
 
-        {/* 3 Navigation Groups */}
+        {/* Navigation Groups */}
         <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label="主导航">
-          {/* Group 1: 控制面 (3) */}
-          <div className="mb-4">
-            {!collapsed && (
-              <p className="mb-1.5 px-2 text-xs font-medium text-ink-secondary">控制面</p>
-            )}
-            <ul className="space-y-0.5">
-              {controlNav.map((item) => {
-                const Icon = item.icon;
-                const active = route === item.id;
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(item.id)}
-                      title={item.label}
-                      className={`flex w-full items-center rounded py-1.5 text-xs font-medium ${
-                        collapsed ? "justify-center px-0" : "gap-2 px-2"
-                      } ${
-                        active
-                          ? "border border-outline-strong bg-container-low text-ink-primary"
-                          : "border border-transparent text-ink-secondary hover:bg-container-low hover:text-ink-primary"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          {renderNavGroup(groupLabels.onboarding, onboardingNav)}
+          {renderNavGroup(groupLabels.control, controlNav)}
+          {renderNavGroup(groupLabels.lab, labNav)}
 
-          {/* Group 2: 验证与工坊 (2) */}
-          <div className="mb-4">
-            {!collapsed && (
-              <p className="mb-1.5 px-2 text-xs font-medium text-ink-secondary">验证与工坊</p>
-            )}
-            <ul className="space-y-0.5">
-              {labNav.map((item) => {
-                const Icon = item.icon;
-                const active = route === item.id;
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(item.id)}
-                      title={item.label}
-                      className={`flex w-full items-center rounded py-1.5 text-xs font-medium ${
-                        collapsed ? "justify-center px-0" : "gap-2 px-2"
-                      } ${
-                        active
-                          ? "border border-outline-strong bg-container-low text-ink-primary"
-                          : "border border-transparent text-ink-secondary hover:bg-container-low hover:text-ink-primary"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {/* Group 3: 跨境业务域联邦 (4 domains with live counts 82/31/29/31) */}
+          {/* Group 4: 4 Cross-Border Domains */}
           <div>
             {!collapsed && (
-              <p className="mb-1.5 px-2 text-xs font-medium text-ink-secondary">跨境业务域联邦</p>
+              <p className="mb-1.5 px-2 text-xs font-medium text-ink-secondary">
+                {groupLabels.federation}
+              </p>
             )}
             <ul className="space-y-0.5">
               {ps.domain_rows.map((dom) => {
-                const active = selectedDomainId === dom.domain_id;
+                const active = selectedDomainId === dom.domain_id && (route === "contracts" || route === "blast-radius");
                 const shortLabel = DOMAIN_SHORT_LABELS[dom.domain_id] ?? dom.domain_id;
                 return (
                   <li key={dom.domain_id}>
@@ -276,10 +271,10 @@ export function AppShell({
                       type="button"
                       onClick={() => {
                         onSelectDomain(dom.domain_id);
-                        if (route === "runtime-spec") onNavigate("contracts");
+                        if (route !== "contracts" && route !== "blast-radius") onNavigate("contracts");
                       }}
-                      title={`${dom.domain_id} (${dom.total_items})`}
-                      className={`flex w-full items-center rounded py-1.5 text-xs ${
+                      title={`${shortLabel} (${dom.total_items})`}
+                      className={`flex w-full items-center whitespace-nowrap rounded py-1.5 text-xs ${
                         collapsed ? "justify-center px-0" : "justify-between gap-2 px-2"
                       } ${
                         active
@@ -311,10 +306,11 @@ export function AppShell({
             <button
               type="button"
               onClick={() => onNavigate("runtime-spec")}
-              className="flex w-full items-center justify-between rounded px-1.5 py-1 text-xs tabular-nums text-ink-secondary hover:bg-container-low hover:text-ink-primary"
+              className="flex w-full items-center justify-between whitespace-nowrap rounded px-1.5 py-1 text-xs tabular-nums text-ink-secondary hover:bg-container-low hover:text-ink-primary"
             >
               <span>
-                {ps.domain_count} 域 · {ps.total_governed_items} 项
+                {ps.domain_count} {isBusiness ? "场景" : "域"} · {ps.total_governed_items}{" "}
+                {isBusiness ? "规矩" : "项"}
               </span>
               <span className="font-mono">
                 {ps.bypass_ratchet.current_actual_total ?? "—"}/{ps.bypass_ratchet.current_max_allowed_total}
@@ -327,7 +323,7 @@ export function AppShell({
                 if (!narrowViewport) setManualCollapsed(false);
                 else onNavigate("runtime-spec");
               }}
-              title={narrowViewport ? "四态真值对照" : "展开侧栏"}
+              title={narrowViewport ? "系统连接状态" : "展开侧栏"}
               className="mx-auto rounded p-1 text-ink-secondary hover:bg-container-low hover:text-ink-primary"
             >
               <PanelLeftOpen className="h-4 w-4" />
@@ -338,18 +334,64 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Single-line Top Bar */}
-        <header className="flex h-[56px] shrink-0 items-center justify-between gap-3 border-b border-outline bg-container px-4">
+        {/* Top Bar with Audience Lens Switch + Guided Tour Button + Zone 0 Status Popover */}
+        <header className="flex min-h-[56px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-outline bg-container px-4 py-2">
           <div className="min-w-0 truncate">
             <h1 className="inline font-display text-base font-semibold text-ink-primary">
               {activeMeta.title}
             </h1>
-            <span className="ml-2 hidden text-xs text-ink-secondary md:inline">
+            <span className="ml-2 hidden text-xs text-ink-secondary xl:inline">
               {activeMeta.subtitle}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {/* Dual Audience Lens Switcher (Strong Border + Container Low Active, Never Primary CTA) */}
+            <div
+              role="group"
+              aria-label="受众视角切换"
+              className="inline-flex items-center rounded border border-outline bg-container p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={lens === "business"}
+                onClick={() => setLens("business")}
+                className={`whitespace-nowrap rounded px-2.5 py-1 text-xs transition-colors ${
+                  lens === "business"
+                    ? "border border-outline-strong bg-container-low font-semibold text-ink-primary"
+                    : "border border-transparent text-ink-secondary hover:text-ink-primary"
+                }`}
+              >
+                💼 业务与管理视角
+              </button>
+              <button
+                type="button"
+                aria-pressed={lens === "architect"}
+                onClick={() => setLens("architect")}
+                className={`whitespace-nowrap rounded px-2.5 py-1 text-xs transition-colors ${
+                  lens === "architect"
+                    ? "border border-outline-strong bg-container-low font-semibold text-ink-primary"
+                    : "border border-transparent text-ink-secondary hover:text-ink-primary"
+                }`}
+              >
+                🛠️ 架构师内核视角
+              </button>
+            </div>
+
+            {/* Persistent Guided Tour Trigger */}
+            <button
+              type="button"
+              onClick={() => (tourStep === null ? onStartTour() : onCloseTour())}
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
+                tourStep !== null
+                  ? "border-outline-strong bg-container-low text-ink-primary"
+                  : "border-outline bg-container text-ink-secondary hover:bg-container-low hover:text-ink-primary"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              新手导览
+            </button>
+
             <Zone0StatusPopover
               snapshot={snapshot}
               busy={busy}
@@ -358,7 +400,7 @@ export function AppShell({
               onOpenRuntimeSpec={() => onNavigate("runtime-spec")}
             />
             {snapshot.visitorWriteProtected && (
-              <Badge tone="neutral" className="hidden lg:inline-flex">
+              <Badge tone="neutral" className="hidden 2xl:inline-flex">
                 只读访客保护中
               </Badge>
             )}
@@ -380,6 +422,15 @@ export function AppShell({
             </button>
           </div>
         </header>
+
+        {/* Interactive 4-Step Guided Tour Bar */}
+        {tourStep !== null && (
+          <GuidedTourBar
+            activeStepIndex={tourStep}
+            onGoStep={onGoTourStep}
+            onClose={onCloseTour}
+          />
+        )}
 
         {/* State D Degraded Read-Only Fallback Banner */}
         {snapshot.engineState === "degraded_readonly_fallback" && (

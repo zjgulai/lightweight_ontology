@@ -1,5 +1,6 @@
 import { CheckCircle2, Download, ShieldAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useAudienceLens } from "../context/AudienceLensContext";
 import type { EngineClient } from "../runtime/engineClient";
 import type {
   GraphNode,
@@ -16,6 +17,7 @@ import {
   normalizeDomainItems,
   resolveTabForKind,
 } from "../utils/contractHelpers";
+import { formatGovernanceState, GLOSSARY_HINTS } from "../utils/plainLanguageMap";
 import { Badge, type BadgeTone } from "../components/ui/Badge";
 import { FlatPanel } from "../components/ui/FlatPanel";
 import { SolidButton } from "../components/ui/SolidButton";
@@ -65,6 +67,7 @@ export function BlastRadiusProjectionView({
   onUpdateTarget,
   onNavigateTarget,
 }: BlastRadiusProjectionViewProps) {
+  const { lens, isBusiness } = useAudienceLens();
   const domain = bundle.domains.find((d) => d.domain_id === domainId) ?? bundle.domains[0];
   const allTargets = useMemo(() => Object.keys(domain.blast_radius_index).sort(), [domain]);
   const effectiveItemId = domain.blast_radius_index[itemId]
@@ -228,7 +231,7 @@ export function BlastRadiusProjectionView({
 
           <SolidButton variant="primary" onClick={handleExportMarkdown}>
             <Download className="h-3.5 w-3.5" />
-            导出爆炸半径报告 (.md)
+            {isBusiness ? "导出影响面测算报告 (.md)" : "导出爆炸半径报告 (.md)"}
           </SolidButton>
         </div>
 
@@ -389,11 +392,20 @@ export function BlastRadiusProjectionView({
       <FlatPanel className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
           <div>
-            <h2 className="font-display text-base font-semibold text-ink-primary">
-              三消费面降维投影与蕴含保持透视（Projection Loss Lens）
+            <h2 className="font-display text-base font-semibold text-ink-primary" title={GLOSSARY_HINTS.entailment}>
+              {isBusiness
+                ? "对外发摘要时的风控隔离与零漏报透视"
+                : "三消费面降维投影与蕴含保持透视（Projection Loss Lens）"}
             </h2>
             <p className="text-xs text-ink-secondary">
-              验证降维输出不丢双口径消歧徽章、不剥离差集说明、不泄漏 <span className="font-mono">hold_pending_signoff</span> 项。
+              {isBusiness ? (
+                "验证把规矩喂给飞书机器人或 AI 摘要时，不丢双公式警告、不剪掉平台差集说明、不泄漏待签字冻结草稿。"
+              ) : (
+                <>
+                  验证降维输出不丢双口径消歧徽章、不剥离差集说明、不泄漏{" "}
+                  <span className="font-mono">hold_pending_signoff</span> 项。
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -432,19 +444,25 @@ export function BlastRadiusProjectionView({
           </div>
 
           <div className="p-4">
-            <p className="text-xs text-ink-secondary">FILTERED 隔离队列 (held_items)</p>
+            <p className="text-xs text-ink-secondary">
+              {isBusiness ? "已隔离未签字草稿" : "FILTERED 隔离队列 (held_items)"}
+            </p>
             <p className="mt-1 font-display text-xl font-semibold tabular-nums text-ink-primary">
               {lossReport.held_items.length}
             </p>
             {lossReport.feishu_cards_summary && (
               <p className="mt-0.5 text-xs tabular-nums text-warn-fg">
-                含飞书隔离 {lossReport.feishu_cards_summary.filtered_hold_pending_signoff} 张 hold 卡
+                {isBusiness
+                  ? `含飞书隔离 ${lossReport.feishu_cards_summary.filtered_hold_pending_signoff} 张未签字卡`
+                  : `含飞书隔离 ${lossReport.feishu_cards_summary.filtered_hold_pending_signoff} 张 hold 卡`}
               </p>
             )}
           </div>
 
           <div className="p-4">
-            <p className="text-xs text-ink-secondary">双口径徽章与差集保留率</p>
+            <p className="text-xs text-ink-secondary">
+              {isBusiness ? "双公式警示与平台差集保留率" : "双口径徽章与差集保留率"}
+            </p>
             <p className="mt-1 font-display text-xl font-semibold tabular-nums text-ink-primary">
               100% (零丢失)
             </p>
@@ -453,12 +471,16 @@ export function BlastRadiusProjectionView({
             </p>
           </div>
 
-          <div className="p-4">
-            <p className="text-xs text-ink-secondary">蕴含保持校验</p>
+          <div className="p-4" title={GLOSSARY_HINTS.entailment}>
+            <p className="text-xs text-ink-secondary">{isBusiness ? "对外摘要风控防漏报" : "蕴含保持校验"}</p>
             <div className="mt-1.5">
               <Badge tone={lossReport.entailment_preserved ? "pass" : "danger"}>
                 {lossReport.entailment_preserved ? <CheckCircle2 className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
-                Entailment Preserved = {lossReport.entailment_preserved ? "TRUE" : "FALSE"}
+                {isBusiness
+                  ? lossReport.entailment_preserved
+                    ? "对外摘要风控警示 100% 保留（零漏报）"
+                    : "发现风控警示缺失"
+                  : `Entailment Preserved = ${lossReport.entailment_preserved ? "TRUE" : "FALSE"}`}
               </Badge>
             </div>
           </div>
@@ -505,7 +527,7 @@ export function BlastRadiusProjectionView({
                   <li key={h.item_id} className="py-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono font-medium text-ink-primary">{h.item_id}</span>
-                      <Badge tone="warn">{h.governance_state}</Badge>
+                      <Badge tone="warn">{formatGovernanceState(h.governance_state, lens)}</Badge>
                     </div>
                     <p className="mt-1 text-ink-secondary">拦截原因：{h.reason}</p>
                   </li>

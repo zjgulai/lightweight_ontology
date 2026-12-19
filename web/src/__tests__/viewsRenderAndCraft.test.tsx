@@ -3,16 +3,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { AppShell } from "../components/AppShell";
 import { CommandPaletteModal } from "../components/CommandPaletteModal";
+import { GuidedTourBar } from "../components/GuidedTourBar";
 import { RuntimeTruthView } from "../components/RuntimeTruthView";
+import { AudienceLensProvider } from "../context/AudienceLensContext";
 import { verifyWorkbenchBundleIntegrity } from "../kernel/canonicalHash";
 import { EngineClient, type RuntimeSnapshot } from "../runtime/engineClient";
 import type { WorkbenchBundle } from "../types/workbench";
 import { BlastRadiusProjectionView } from "../views/BlastRadiusProjectionView";
 import { ContractExplorerView } from "../views/ContractExplorerView";
 import { DomainScaffolderView } from "../views/DomainScaffolderView";
+import { EcosystemPitchView } from "../views/EcosystemPitchView";
 import { MutationShadowLabView } from "../views/MutationShadowLabView";
 import { PortfolioView } from "../views/PortfolioView";
+import { WelcomeStoryView } from "../views/WelcomeStoryView";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../../..");
@@ -54,18 +59,177 @@ async function makeSnapshot(): Promise<RuntimeSnapshot> {
   };
 }
 
-describe("OntoKit Studio Wave W3 full views & drawer SSR assertions", () => {
+describe("OntoKit Studio 2.0 full views, dual audience lens, and tour SSR assertions", () => {
   it("removes PlaceholderRouteView.tsx completely", () => {
     expect(fs.existsSync(PLACEHOLDER_PATH)).toBe(false);
   });
 
-  it("renders all 6 views and CommandPaletteModal cleanly in Light & Dark themes", async () => {
+  it("renders WelcomeStoryView, EcosystemPitchView, AppShell, and GuidedTourBar in default business lens", async () => {
+    const snapshot = await makeSnapshot();
+    const client = new EngineClient({ deployTarget: "gh_pages", baseUrl: "/lightweight_ontology/" });
+
+    for (const theme of ["light", "dark"] as const) {
+      const wrapDefault = (node: React.ReactElement) =>
+        renderToStaticMarkup(
+          <AudienceLensProvider>
+            <div data-theme={theme}>{node}</div>
+          </AudienceLensProvider>,
+        );
+
+      // WelcomeStoryView (default landing #/welcome)
+      const welcomeHtml = wrapDefault(
+        <WelcomeStoryView
+          bundle={bundle}
+          client={client}
+          onStartTour={noop}
+          onNavigateTarget={noop}
+        />,
+      );
+      expect(welcomeHtml).toContain("不让 AI 数字员工");
+      expect(welcomeHtml).toContain("《员工经验培训手册》");
+      expect(welcomeHtml).toContain("《全公司统一算账宪法与风控闸机》");
+      expect(welcomeHtml).toContain("《投放后台与自动打款按钮》");
+      expect(welcomeHtml).toContain("隔离 27 张未签字草稿");
+      expect(welcomeHtml).toContain("锁住相差 53.33% 双公式");
+      expect(welcomeHtml).toContain("输错编码当场拉闸");
+      expect(welcomeHtml).toContain("模拟新人向飞书机器人提问投放标准");
+      expect(welcomeHtml).toContain("仅放行 88 张正式规矩");
+      expect(welcomeHtml).toContain("开启 3 分钟新手交互导览");
+      expect(welcomeHtml).toContain("角色 1：老板 / 财务与业务一号位");
+      expect(welcomeHtml).toContain("角色 2：跨境运营专家 / 业务域主理人");
+      expect(welcomeHtml).toContain("角色 3：AI Agent 与扩展包研发工程师");
+
+      // EcosystemPitchView (#/ecosystem)
+      const ecoHtml = wrapDefault(
+        <EcosystemPitchView bundle={bundle} onNavigateTarget={noop} />,
+      );
+      expect(ecoHtml).toContain("真钱风控止血账");
+      expect(ecoHtml).toContain("核心经营资产防锁定账");
+      expect(ecoHtml).toContain("极低成本横向复制账");
+      expect(ecoHtml).toContain("一键复制 3 分钟领导汇报讲稿");
+      expect(ecoHtml).toContain("Sage-Native-soul");
+      expect(ecoHtml).toContain("Sage.app");
+      expect(ecoHtml).toContain("Sage Store");
+      expect(ecoHtml).toContain("L2");
+      expect(ecoHtml).toContain("D-22");
+      expect(ecoHtml).toContain("D06-01~03");
+      expect(ecoHtml).toContain("Gate 4");
+      expect(ecoHtml).toContain("W-6.1-01");
+      expect(ecoHtml).toContain("D-68");
+      expect(ecoHtml).toContain("已在 AD-Growth × AD-Agent 实装验证");
+
+      // AppShell + Zone0StatusPopover + GuidedTourBar in business lens
+      const shellBusinessHtml = wrapDefault(
+        <AppShell
+          snapshot={snapshot}
+          route="welcome"
+          selectedDomainId="ad_performance_attribution"
+          theme={theme}
+          fontScale="standard"
+          busy={false}
+          tourStep={0}
+          onStartTour={noop}
+          onGoTourStep={noop}
+          onCloseTour={noop}
+          onNavigate={noop}
+          onNavigateTarget={noop}
+          onSelectDomain={noop}
+          onToggleTheme={noop}
+          onToggleFontScale={noop}
+          onReverify={noop}
+          onToggleStatic={noop}
+          onRetryConnection={noop}
+        >
+          <div>body</div>
+        </AppShell>,
+      );
+      expect(shellBusinessHtml).toContain("业务与管理视角");
+      expect(shellBusinessHtml).toContain("架构师内核视角");
+      expect(shellBusinessHtml).toContain("首页 · 3 分钟看懂与试玩");
+      expect(shellBusinessHtml).toContain("灵魂仓生态与领导汇报");
+      expect(shellBusinessHtml).toContain("全公司规矩总账");
+      expect(shellBusinessHtml).toContain("算账公式与红线目录");
+      expect(shellBusinessHtml).toContain("经营规矩已锁定 · 防篡改保护中");
+      expect(shellBusinessHtml).toContain("新手实操导览 (第 1 / 4 步)");
+
+      // GuidedTourBar step 4
+      const tourStep4Html = wrapDefault(
+        <GuidedTourBar activeStepIndex={3} onGoStep={noop} onClose={noop} />,
+      );
+      expect(tourStep4Html).toContain("新手实操导览 (第 4 / 4 步)");
+      expect(tourStep4Html).toContain("完成导览");
+    }
+  });
+
+  it("translates existing views accurately between business lens and architect lens", async () => {
+    const snapshot = await makeSnapshot();
+    const client = new EngineClient({ deployTarget: "gh_pages", baseUrl: "/lightweight_ontology/" });
+
+    const renderBusiness = (node: React.ReactElement) =>
+      renderToStaticMarkup(<AudienceLensProvider initialLens="business">{node}</AudienceLensProvider>);
+
+    // Business lens assertions (plain language + real business numbers preserved)
+    const portfolioBiz = renderBusiness(
+      <PortfolioView snapshot={snapshot} busy={false} onReverify={noop} onNavigateTarget={noop} />,
+    );
+    expect(portfolioBiz).toContain("173");
+    expect(portfolioBiz).toContain("09456b34");
+    expect(portfolioBiz).toContain("24 / 24");
+    expect(portfolioBiz).toContain("37 / 37");
+    expect(portfolioBiz).toContain("防伪验钞自检");
+    expect(portfolioBiz).toContain("代码旧隐患封顶");
+    expect(portfolioBiz).toContain("跨系统规矩同步");
+    expect(portfolioBiz).toContain("待负责人拍板签字");
+
+    const contractsBiz = renderBusiness(
+      <ContractExplorerView
+        bundle={bundle}
+        domainId="ad_performance_attribution"
+        activeTab="calibers"
+        activeFilter="all"
+        selectedItemId="tcpl_anchor_usd"
+        onUpdateQuery={noop}
+        onNavigateTarget={noop}
+      />,
+    );
+    expect(contractsBiz).toContain("算账公式与口径");
+    expect(contractsBiz).toContain("风控红线与阈值");
+    expect(contractsBiz).toContain("跨平台名词对账");
+    expect(contractsBiz).toContain("AI 自动拦截闸机");
+    expect(contractsBiz).toContain("代码旧隐患清单");
+    expect(contractsBiz).toContain("设为自动生效（待签字锁定）");
+    expect(contractsBiz).toContain("$67.50");
+    expect(contractsBiz).toContain("$103.50");
+
+    const blastBiz = renderBusiness(
+      <BlastRadiusProjectionView
+        bundle={bundle}
+        client={client}
+        domainId="ad_performance_attribution"
+        itemId="tcpl_anchor_usd"
+        onUpdateTarget={noop}
+        onNavigateTarget={noop}
+      />,
+    );
+    expect(blastBiz).toContain("对外摘要风控警示 100% 保留（零漏报）");
+    expect(blastBiz).toContain("88 / 115 飞书知识卡");
+
+    const scafBiz = renderBusiness(<DomainScaffolderView bundle={bundle} client={client} />);
+    expect(scafBiz).toContain("跨平台字段差异对账");
+    expect(scafBiz).toContain("已上锁生效 · 签字前物理锁死");
+  });
+
+  it("renders all 6 original views and CommandPaletteModal cleanly in architect lens (Light & Dark)", async () => {
     const snapshot = await makeSnapshot();
     const client = new EngineClient({ deployTarget: "gh_pages", baseUrl: "/lightweight_ontology/" });
 
     for (const theme of ["light", "dark"] as const) {
       const wrap = (node: React.ReactElement) =>
-        renderToStaticMarkup(<div data-theme={theme}>{node}</div>);
+        renderToStaticMarkup(
+          <AudienceLensProvider initialLens="architect">
+            <div data-theme={theme}>{node}</div>
+          </AudienceLensProvider>,
+        );
 
       // 1. PortfolioView
       const portfolioHtml = wrap(

@@ -2,6 +2,21 @@
 
 面向跨境电商品牌出海 Native Agentic System 的**可执行轻量级本体微内核（`ontokit`）+ 跨场景 7 步标准 SOP（v4）+ 四大核心业务域联邦实践工程**。
 
+## 0. 30 秒业务人话导读（给经营负责人 / 产品经理 / 首次访客）
+
+> **一句话定位**：不让 AI 数字员工“拿错账本乱花钱”——把散落在飞书文档、提示词和代码里的算账公式、毛利底线与合规禁词，锁成全公司唯一认准的**经营宪法与真钱风控闸机**。
+
+- **已经跑通的 3 场真钱止血实绩 `[已在 AD-Growth × AD-Agent 实装验证]`**：
+  1. **防乱指挥**：飞书机器人检索 `115` 张投放经验卡时，自动隔离 **`27` 张老板未签字草稿**，仅放行 `88` 张正式规矩；
+  2. **防算错账**：锁住爆款 M9 吸奶器相差 **`53.33%`** 的两套成本公式（`$67.50` vs `$103.50`），财务签字（`CONFLICTS#C24`）前物理禁止冒充自动扣费标准；
+  3. **防烧冤枉钱**：输错未登记新品 SKU 时当场拉闸熔断（`VIOLATION_UNKNOWN_SKU`），拒绝静默套用爆款 `"M5"` 预算；跨三仓已热接线清零 **`5` 处高危真钱/泄密漏洞**。
+- **在灵魂仓 `Sage-Native-soul` 生态中的战略卡位 `[面向 Sage.app / Sage Store 标准集成卡位]`**：
+  - 精确落位 **L2 企业经营语义底座** 并横切 **D07 独立复核红线门**，直接填补 `D-22/D-54`（`D06-01~03` 运行时语义校验 `GAP`）、`W-6.1-01` 口径确认卡与 `D-46/D-47` 红线门禁缺口，并与 `D-68 contracts-pin.json` 保持 JSON Schema 2020-12 + SHA-256 锁同构；
+  - 向上退居幕后赋能 **`Sage.app`**（严守 `D04-05` 零工程黑话，驱动收件审批卡与知识隔离），向供给侧对接 **`Sage Store`** 三权分离 **Gate 4** 准入验真与四大跨境确定性核算器。
+- **立刻体验与拿去汇报**：
+  - **在线可视化工作台（默认「业务与管理视角」+ 3 场事故试玩 + 4 步新手导览）**：<https://zjgulai.github.io/lightweight_ontology/>
+  - **高管汇报话术与零基础白话操作手册**：[`docs/workflows/executive-pitch-and-beginner-guide.md`](docs/workflows/executive-pitch-and-beginner-guide.md)
+
 > 从单一广告投放调研案例演进为可直接运行的零信任语义契约工程：把企业既有的「知识大脑」（`AD-Agent`：词表 / 图谱 / 冲突裁决台账）与「决策引擎」（`AD-Growth`：口径注册表 / 60 个 MCP 工具）收敛为一层**可单向编译、可零依赖消费、可独立校验、可变异自证、可无损回退**的可执行轻量级本体。全仓严格保留 `[事实]` / `[推断]` / `[待核实]` 证据分级与 `SAGE_HUB` 跨仓脱敏纪律。
 
 ---
@@ -136,6 +151,7 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 ### 5.3 跨场景 SOP、30 分钟接入作战手册与历史起步模板
 | 路径 | 说明 |
 |---|---|
+| [`docs/workflows/executive-pitch-and-beginner-guide.md`](docs/workflows/executive-pitch-and-beginner-guide.md) | **《零基础白话解读、领导汇报话术与灵魂仓生态卡位手册》**：1 分钟大白话破题、三笔商业大账 + 高管 5 问 5 答、三角色操作手册与 `Sage-Native-soul` L2 卡位图 |
 | [`docs/workflows/domain-onboarding-playbook.md`](docs/workflows/domain-onboarding-playbook.md) | **《30 分钟新业务场景复制与 Agent 接线作战手册》**：5 分钟快筛 → 15 分钟建域自证 → 10 分钟纯标准库接线 → S6 运营与无损回滚 |
 | [`docs/workflows/lightweight-ontology-sop-v4.md`](docs/workflows/lightweight-ontology-sop-v4.md) | **跨场景落地标准 SOP v4**：领域无关五元组 + 四大跨境限定词 Profile、`TODO-confirm` 硬锁、RCR 遥测与 K1–K7 退出机制 |
 | [`docs/workflows/lightweight-ontology-sop-stable.md`](docs/workflows/lightweight-ontology-sop-stable.md) | 初版跨场景 7 步落地 SOP（历史稳定基线，只读保留） |

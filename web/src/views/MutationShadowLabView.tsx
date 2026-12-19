@@ -1,9 +1,15 @@
 import { Check, Copy, Play, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAudienceLens } from "../context/AudienceLensContext";
 import { runIsomorphicShadowReplay } from "../kernel/isomorphicSimulator";
 import type { EngineClient } from "../runtime/engineClient";
 import type { MutateVerifyResponse, ShadowReplayResponse, WorkbenchBundle } from "../types/workbench";
 import { copyToClipboard, DOMAIN_LABELS } from "../utils/contractHelpers";
+import {
+  formatEpistemicVerdict,
+  formatGateVerdict,
+  GLOSSARY_HINTS,
+} from "../utils/plainLanguageMap";
 import { Badge } from "../components/ui/Badge";
 import { FlatPanel } from "../components/ui/FlatPanel";
 import { SolidButton } from "../components/ui/SolidButton";
@@ -21,6 +27,7 @@ export function MutationShadowLabView({
   client,
   initialReplayCase = "case_c_unknown_sku",
 }: MutationShadowLabViewProps) {
+  const { lens, isBusiness } = useAudienceLens();
   const [domainId, setDomainId] = useState("ad_performance_attribution");
   const [leftMode, setLeftMode] = useState<"operators" | "tamper">("operators");
   const [selectedOp, setSelectedOp] = useState("M5_LOCKFILE_TAMPER");
@@ -146,12 +153,14 @@ export function MutationShadowLabView({
     <div className="space-y-4">
       {/* Zero-Shared Proof Header Strip */}
       <FlatPanel className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
-        <span className="font-mono text-ink-primary">
-          编译核 &#123;{kp.compiler_closure.join(", ")}&#125; ∩ 独立校验核 &#123;{kp.checker_closure.join(", ")}&#125; = ∅
+        <span className="font-mono text-ink-primary" title={GLOSSARY_HINTS.zero_shared}>
+          {isBusiness
+            ? "记账打包程序与独立审计核验程序 100% 物理分开（零代码共享，杜绝自己审自己）"
+            : `编译核 {${kp.compiler_closure.join(", ")}} ∩ 独立校验核 {${kp.checker_closure.join(", ")}} = ∅`}
         </span>
         <Badge tone={kp.zero_shared_logic_verified ? "pass" : "danger"}>
           <ShieldCheck className="h-3.5 w-3.5" />
-          AST 零共享强证明已通过
+          {isBusiness ? "记账与审计物理独立 · 核验通过" : "AST 零共享强证明已通过"}
         </Badge>
       </FlatPanel>
 
@@ -161,10 +170,12 @@ export function MutationShadowLabView({
         <FlatPanel className="flex flex-col overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline px-4 py-3">
             <div>
-              <h2 className="font-display text-base font-semibold text-ink-primary">
-                反假绿 6 算子变异防伪与在线篡改台 (K7 Proof)
+              <h2 className="font-display text-base font-semibold text-ink-primary" title={GLOSSARY_HINTS.k7_mutation}>
+                {isBusiness ? "防伪验钞自检与手动篡改报警演练" : "反假绿 6 算子变异防伪与在线篡改台 (K7 Proof)"}
               </h2>
-              <p className="text-xs text-ink-secondary">全部篡改在临时沙箱执行，磁盘零写入。</p>
+              <p className="text-xs text-ink-secondary">
+                {isBusiness ? "全部演练都在安全沙盘中运行，绝不改写任何线上规矩。" : "全部篡改在临时沙箱执行，磁盘零写入。"}
+              </p>
             </div>
             <SolidButton
               variant="primary"
@@ -172,7 +183,7 @@ export function MutationShadowLabView({
               onClick={() => void handleRunOperators("ALL")}
             >
               <Play className="h-3.5 w-3.5" />
-              {mutBusy ? "压测中…" : "一键重跑 6 算子压测"}
+              {mutBusy ? "压测中…" : isBusiness ? "一键演练 6 种违规改法" : "一键重跑 6 算子压测"}
             </SolidButton>
           </div>
 
@@ -341,10 +352,16 @@ export function MutationShadowLabView({
         <FlatPanel className="flex flex-col overflow-hidden">
           <div className="border-b border-outline px-4 py-3">
             <h2 className="font-display text-base font-semibold text-ink-primary">
-              跨三仓真钱影子契约回放台 (Tri-Repo Shadow Replay)
+              {isBusiness ? "3 大跨境真钱事故实时拦截演练台" : "跨三仓真钱影子契约回放台 (Tri-Repo Shadow Replay)"}
             </h2>
             <p className="text-xs text-ink-secondary">
-              加载主域 <span className="font-mono">contracts.py</span> 验签执行三大实盘破损案例。
+              {isBusiness ? (
+                "用广告业务真实锁包现场演示：输错 SKU 拉闸、飞书隔离 27 张草稿、M9 双公式防冒充。"
+              ) : (
+                <>
+                  加载主域 <span className="font-mono">contracts.py</span> 验签执行三大实盘破损案例。
+                </>
+              )}
             </p>
           </div>
 
@@ -505,9 +522,9 @@ export function MutationShadowLabView({
                       : "danger"
                 }
               >
-                {replayRes.gate_verdict}
+                {formatGateVerdict(replayRes.gate_verdict, lens)}
               </Badge>
-              <Badge tone="neutral">{replayRes.epistemic_verdict}</Badge>
+              <Badge tone="neutral">{formatEpistemicVerdict(replayRes.epistemic_verdict, lens)}</Badge>
               {replayRes.error_code && (
                 <span className="font-mono font-semibold text-ink-primary">{replayRes.error_code}</span>
               )}

@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "./components/AppShell";
+import { GUIDED_TOUR_STEPS } from "./components/GuidedTourBar";
 import { RuntimeTruthView } from "./components/RuntimeTruthView";
 import { SolidButton } from "./components/ui/SolidButton";
+import { AudienceLensProvider, useAudienceLens } from "./context/AudienceLensContext";
 import { EngineClient, type RuntimeSnapshot } from "./runtime/engineClient";
 import type { ContractTab, StudioNavTarget, StudioRoute } from "./types/workbench";
 import { buildHashUrl } from "./utils/contractHelpers";
+import { getLoadingText } from "./utils/plainLanguageMap";
 import { BlastRadiusProjectionView } from "./views/BlastRadiusProjectionView";
 import { ContractExplorerView } from "./views/ContractExplorerView";
 import { DomainScaffolderView } from "./views/DomainScaffolderView";
+import { EcosystemPitchView } from "./views/EcosystemPitchView";
 import { MutationShadowLabView } from "./views/MutationShadowLabView";
 import { PortfolioView } from "./views/PortfolioView";
+import { WelcomeStoryView } from "./views/WelcomeStoryView";
 
 const VALID_ROUTES = new Set<StudioRoute>([
+  "welcome",
+  "ecosystem",
   "portfolio",
   "contracts",
   "blast-radius",
@@ -41,7 +48,7 @@ function parseHashState(): ParsedHashState {
   const cleaned = window.location.hash.replace(/^#\/?/, "");
   const [pathPart, qsPart] = cleaned.split("?");
   const routeCand = pathPart as StudioRoute;
-  const route = VALID_ROUTES.has(routeCand) ? routeCand : "portfolio";
+  const route = VALID_ROUTES.has(routeCand) ? routeCand : "welcome";
   const params = new URLSearchParams(qsPart ?? "");
   const domainId = params.get("domain") || "ad_performance_attribution";
   const rawTab = params.get("tab") as ContractTab | null;
@@ -65,7 +72,8 @@ function readStored<T extends string>(key: string, allowed: readonly T[], fallba
   }
 }
 
-export function App() {
+function AppContent() {
+  const { lens, setLens } = useAudienceLens();
   const clientRef = useRef<EngineClient | null>(null);
   if (clientRef.current === null) {
     clientRef.current = new EngineClient();
@@ -74,6 +82,7 @@ export function App() {
   const [snapshot, setSnapshot] = useState<RuntimeSnapshot | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tourStep, setTourStep] = useState<number | null>(null);
   const [navState, setNavState] = useState<ParsedHashState>(() => parseHashState());
   const [theme, setTheme] = useState<"light" | "dark">(() =>
     readStored("ontokit_theme", ["light", "dark"] as const, "light"),
@@ -103,8 +112,8 @@ export function App() {
   useEffect(() => {
     const onHash = () => setNavState(parseHashState());
     window.addEventListener("hashchange", onHash);
-    if (!window.location.hash) {
-      window.location.hash = "#/portfolio";
+    if (!window.location.hash || window.location.hash === "#" || window.location.hash === "#/") {
+      window.location.hash = "#/welcome";
     }
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -128,6 +137,9 @@ export function App() {
 
   const navigateTarget = useCallback(
     (target: StudioNavTarget) => {
+      if (target.lens) {
+        setLens(target.lens);
+      }
       const next: ParsedHashState = {
         route: target.route,
         domainId: target.domainId ?? navState.domainId,
@@ -147,7 +159,7 @@ export function App() {
       window.location.hash = hash;
       setNavState(next);
     },
-    [navState.domainId, navState.replayCase, navState.tab],
+    [navState.domainId, navState.replayCase, navState.tab, setLens],
   );
 
   const navigate = useCallback(
@@ -156,6 +168,19 @@ export function App() {
     },
     [navigateTarget],
   );
+
+  const goTourStep = useCallback(
+    (idx: number) => {
+      const clamped = Math.max(0, Math.min(GUIDED_TOUR_STEPS.length - 1, idx));
+      setTourStep(clamped);
+      navigateTarget(GUIDED_TOUR_STEPS[clamped].target);
+    },
+    [navigateTarget],
+  );
+
+  const startTour = useCallback(() => {
+    goTourStep(0);
+  }, [goTourStep]);
 
   const updateContractQuery = useCallback(
     (patch: { domainId?: string; tab?: ContractTab; filter?: string; itemId?: string | null }) => {
@@ -206,7 +231,7 @@ export function App() {
   if (!snapshot) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface p-6 text-sm text-ink-secondary">
-        正在加载并执行 Web Crypto SHA-256 快照验签…
+        {getLoadingText(lens)}
       </div>
     );
   }
@@ -219,6 +244,10 @@ export function App() {
       theme={theme}
       fontScale={fontScale}
       busy={busy}
+      tourStep={tourStep}
+      onStartTour={startTour}
+      onGoTourStep={goTourStep}
+      onCloseTour={() => setTourStep(null)}
       onNavigate={navigate}
       onNavigateTarget={navigateTarget}
       onSelectDomain={(domId) => {
@@ -234,6 +263,19 @@ export function App() {
       onToggleStatic={(pinned) => void runClientOp((c) => c.setStaticSandbox(pinned))}
       onRetryConnection={() => void runClientOp((c) => c.retryConnection())}
     >
+      {navState.route === "welcome" && (
+        <WelcomeStoryView
+          bundle={snapshot.bundle}
+          client={clientRef.current!}
+          onStartTour={startTour}
+          onNavigateTarget={navigateTarget}
+        />
+      )}
+
+      {navState.route === "ecosystem" && (
+        <EcosystemPitchView bundle={snapshot.bundle} onNavigateTarget={navigateTarget} />
+      )}
+
       {navState.route === "portfolio" && (
         <PortfolioView
           snapshot={snapshot}
@@ -290,4 +332,13 @@ export function App() {
     </AppShell>
   );
 }
+
+export function App() {
+  return (
+    <AudienceLensProvider>
+      <AppContent />
+    </AudienceLensProvider>
+  );
+}
+
 export default App;

@@ -1,5 +1,6 @@
 import { Check, Copy, GitFork, Lock, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAudienceLens } from "../context/AudienceLensContext";
 import type { WorkbenchBundle, WorkbenchDomain } from "../types/workbench";
 import {
   copyToClipboard,
@@ -9,6 +10,11 @@ import {
   mcpUriForItem,
   type NormalizedContractItem,
 } from "../utils/contractHelpers";
+import {
+  formatEpistemicKind,
+  formatGovernanceState,
+  formatMatchPrecision,
+} from "../utils/plainLanguageMap";
 import { Badge, type BadgeTone } from "./ui/Badge";
 import { SolidButton } from "./ui/SolidButton";
 
@@ -36,6 +42,7 @@ export function ContractInspectorDrawer({
   onOpenBlastRadius,
   onSelectSibling,
 }: ContractInspectorDrawerProps) {
+  const { lens, isBusiness } = useAudienceLens();
   const [sourceTab, setSourceTab] = useState<"yaml" | "json">("yaml");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -88,8 +95,12 @@ export function ContractInspectorDrawer({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={govTone(item.governanceState)}>{item.governanceState}</Badge>
-                {item.epistemicKind && <Badge tone="neutral">{item.epistemicKind}</Badge>}
+                <Badge tone={govTone(item.governanceState)}>
+                  {formatGovernanceState(item.governanceState, lens)}
+                </Badge>
+                {item.epistemicKind && (
+                  <Badge tone="neutral">{formatEpistemicKind(item.epistemicKind, lens)}</Badge>
+                )}
                 {item.conflictId && (
                   <Badge tone={item.conflictResolutionState === "pending" ? "danger" : "neutral"}>
                     {item.conflictId}
@@ -130,19 +141,19 @@ export function ContractInspectorDrawer({
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <SolidButton variant="primary" onClick={() => onOpenBlastRadius(domain.domain_id, item.id)}>
               <GitFork className="h-3.5 w-3.5" />
-              查看爆炸半径
+              {isBusiness ? "测算改这条规矩的影响面" : "查看爆炸半径"}
             </SolidButton>
             {item.governanceState === "enforced" ? (
-              <Badge tone="pass">已生效 Enforced</Badge>
+              <Badge tone="pass">{isBusiness ? "已上锁生效" : "已生效 Enforced"}</Badge>
             ) : item.isPromotionBlocked ? (
               <SolidButton disabled title={blockReason || "受晋升硬锁保护"}>
                 <Lock className="h-3.5 w-3.5" />
-                晋升 Enforced（受阻塞）
+                {isBusiness ? "设为自动生效（待签字锁定）" : "晋升 Enforced（受阻塞）"}
               </SolidButton>
             ) : (
               <SolidButton variant="secondary" disabled title="访客只读沙箱模式不可写回仓库">
                 <Lock className="h-3.5 w-3.5" />
-                晋升 Enforced（只读）
+                {isBusiness ? "设为自动生效（只读保护）" : "晋升 Enforced（只读）"}
               </SolidButton>
             )}
           </div>
@@ -156,7 +167,7 @@ export function ContractInspectorDrawer({
           {/* Section 2: Disambiguation Sibling Diff / Qualifiers / SSSOM / Gate Contract */}
           <div className="space-y-3 p-4">
             <h4 className="font-display text-xs font-semibold uppercase tracking-wide text-ink-secondary">
-              语义限定词与消歧对账
+              {isBusiness ? "口径说明与两套公式对账" : "语义限定词与消歧对账"}
             </h4>
 
             {item.disambiguationGroup && siblings.length > 1 && (
@@ -226,8 +237,8 @@ export function ContractInspectorDrawer({
                   <dd className="text-right font-mono tabular-nums text-ink-primary">{item.formulaOrValue}</dd>
                 </div>
                 <div className="flex items-start justify-between gap-3 py-1.5">
-                  <dt className="text-ink-secondary">认知属性</dt>
-                  <dd className="font-mono text-ink-primary">{item.epistemicKind ?? "—"}</dd>
+                  <dt className="text-ink-secondary">{isBusiness ? "规则性质" : "认知属性"}</dt>
+                  <dd className="font-mono text-ink-primary">{formatEpistemicKind(item.epistemicKind, lens)}</dd>
                 </div>
                 {Boolean(item.raw.owner) && (
                   <div className="flex items-start justify-between gap-3 py-1.5">
@@ -244,7 +255,10 @@ export function ContractInspectorDrawer({
               <div className="space-y-2 text-xs">
                 <p className="font-mono text-ink-primary">{item.formulaOrValue}</p>
                 <p className="text-ink-secondary">
-                  精度：<strong className="font-mono text-ink-primary">{item.matchPrecision}</strong>
+                  {isBusiness ? "平台对账等级：" : "精度："}
+                  <strong className="font-mono text-ink-primary">
+                    {formatMatchPrecision(item.matchPrecision, lens)}
+                  </strong>
                 </p>
                 {item.differenceNote && (
                   <p className="bg-code px-2.5 py-2 text-ink-primary">{item.differenceNote}</p>
@@ -281,7 +295,7 @@ export function ContractInspectorDrawer({
           {/* Section 3: Cross-Repo AST Probes & Conflict Binding */}
           <div className="space-y-3 p-4">
             <h4 className="font-display text-xs font-semibold uppercase tracking-wide text-ink-secondary">
-              跨仓 AST 代码探针与冲突台账
+              {isBusiness ? "波及的代码位置与分歧登记" : "跨仓 AST 代码探针与冲突台账"}
             </h4>
             {bindings.length === 0 ? (
               <p className="text-xs text-ink-secondary">该条目无直接 AST 代码绑定记录。</p>

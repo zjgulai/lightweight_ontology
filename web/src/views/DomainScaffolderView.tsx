@@ -1,5 +1,6 @@
 import { Check, CheckCircle2, Copy, Download, Lock, RefreshCw, ShieldAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAudienceLens } from "../context/AudienceLensContext";
 import type { EngineClient } from "../runtime/engineClient";
 import type {
   EpistemicKind,
@@ -10,6 +11,7 @@ import type {
   WorkbenchBundle,
 } from "../types/workbench";
 import { copyToClipboard, downloadTextFile } from "../utils/contractHelpers";
+import { GLOSSARY_HINTS } from "../utils/plainLanguageMap";
 import { Badge } from "../components/ui/Badge";
 import { FlatPanel } from "../components/ui/FlatPanel";
 import { SolidButton } from "../components/ui/SolidButton";
@@ -71,6 +73,7 @@ interface DomainScaffolderViewProps {
 }
 
 export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewProps) {
+  const { isBusiness } = useAudienceLens();
   const [domainId, setDomainId] = useState("after_sales_refund_risk");
   const [title, setTitle] = useState("跨境售后退款与拒付风控域");
   const [profile, setProfile] = useState<QualifierProfileName>("omnichannel_margin_inventory");
@@ -244,7 +247,7 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
         <FlatPanel className="divide-y divide-outline overflow-hidden">
           <div id="step-profile" className="space-y-3 p-4">
             <h2 className="font-display text-sm font-semibold text-ink-primary">
-              1. 业务域标识与 DomainQualifierProfile
+              {isBusiness ? "1. 选择跨境业务场景与基础口径模板" : "1. 业务域标识与 DomainQualifierProfile"}
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-xs">
@@ -307,8 +310,10 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
           </div>
 
           <div id="step-contract" className="space-y-3 p-4">
-            <h2 className="font-display text-sm font-semibold text-ink-primary">
-              2. SSSOM 映射防呆与认知分流策略
+            <h2 className="font-display text-sm font-semibold text-ink-primary" title={GLOSSARY_HINTS.sssom}>
+              {isBusiness
+                ? "2. 跨平台字段差异对账（必填差异说明）与老板红线"
+                : "2. SSSOM 映射防呆与认知分流策略"}
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-xs">
@@ -338,7 +343,9 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-xs">
-                <span className="mb-1 block text-ink-secondary">match_precision</span>
+                <span className="mb-1 block text-ink-secondary">
+                  {isBusiness ? "跨平台字段差异等级" : "match_precision"}
+                </span>
                 <select
                   value={cwPrecision}
                   onChange={(e) =>
@@ -346,16 +353,17 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
                   }
                   className="w-full rounded border border-outline bg-container px-2.5 py-1.5 font-mono text-xs text-ink-primary outline-none"
                 >
-                  <option value="exact">exact</option>
-                  <option value="narrow">narrow</option>
-                  <option value="broad">broad</option>
-                  <option value="derived">derived</option>
-                  <option value="unmapped">unmapped</option>
+                  <option value="exact">{isBusiness ? "完全等价 (exact)" : "exact"}</option>
+                  <option value="narrow">{isBusiness ? "窄于内部口径 (narrow)" : "narrow"}</option>
+                  <option value="broad">{isBusiness ? "宽于内部口径 (broad)" : "broad"}</option>
+                  <option value="derived">{isBusiness ? "换算衍生口径 (derived)" : "derived"}</option>
+                  <option value="unmapped">{isBusiness ? "暂未对账 (unmapped)" : "unmapped"}</option>
                 </select>
               </label>
               <label className="block text-xs sm:col-span-2">
                 <span className={`mb-1 block ${nonExactMissingNote ? "font-semibold text-danger-fg" : "text-ink-secondary"}`}>
-                  difference_note {cwPrecision !== "exact" ? "*必填" : "（exact 可留空）"}
+                  {isBusiness ? "平台差异说明" : "difference_note"}{" "}
+                  {cwPrecision !== "exact" ? "*必填" : "（完全等价可留空）"}
                 </span>
                 <input
                   value={cwDiffNote}
@@ -369,15 +377,17 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="block text-xs">
-                <span className="mb-1 block text-ink-secondary">epistemic_kind</span>
+              <label className="block text-xs" title={GLOSSARY_HINTS.epistemic}>
+                <span className="mb-1 block text-ink-secondary">
+                  {isBusiness ? "规则性质分类" : "epistemic_kind"}
+                </span>
                 <select
                   value={epistemicKind}
                   onChange={(e) => setEpistemicKind(e.target.value as EpistemicKind)}
                   className="w-full rounded border border-outline bg-container px-2.5 py-1.5 font-mono text-xs text-ink-primary outline-none"
                 >
-                  <option value="supplied_policy">supplied_policy</option>
-                  <option value="fact">fact</option>
+                  <option value="supplied_policy">{isBusiness ? "老板拍板红线 (supplied_policy)" : "supplied_policy"}</option>
+                  <option value="fact">{isBusiness ? "客观事实 (fact)" : "fact"}</option>
                 </select>
               </label>
               {epistemicKind === "supplied_policy" && (
@@ -424,7 +434,7 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
                       : "border-outline bg-container text-ink-secondary"
                   }`}
                 >
-                  Shadow Audit (影子审计)
+                  {isBusiness ? "试运行观察（推荐）" : "Shadow Audit (影子审计)"}
                 </button>
                 <SolidButton
                   variant={requestedGov === "enforced" ? "primary" : "secondary"}
@@ -432,7 +442,13 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
                   onClick={() => setRequestedGov("enforced")}
                 >
                   <Lock className="h-3.5 w-3.5" />
-                  {enforcedLocked ? "Enforced · 已物理锁死" : "Enforced (生产强拦截)"}
+                  {enforcedLocked
+                    ? isBusiness
+                      ? "已上锁生效 · 签字前物理锁死"
+                      : "Enforced · 已物理锁死"
+                    : isBusiness
+                      ? "已上锁生效（线上自动拦截）"
+                      : "Enforced (生产强拦截)"}
                 </SolidButton>
               </div>
               {enforcedLocked && (
@@ -444,8 +460,8 @@ export function DomainScaffolderView({ bundle, client }: DomainScaffolderViewPro
           </div>
 
           <div id="step-bypass" className="space-y-3 p-4">
-            <h2 className="font-display text-sm font-semibold text-ink-primary">
-              3. 声明硬编码旁路棘轮 (Forbidden Bypass)
+            <h2 className="font-display text-sm font-semibold text-ink-primary" title={GLOSSARY_HINTS.bypass_ratchet}>
+              {isBusiness ? "3. 登记老代码里写死的旧隐患封顶值" : "3. 声明硬编码旁路棘轮 (Forbidden Bypass)"}
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-xs">

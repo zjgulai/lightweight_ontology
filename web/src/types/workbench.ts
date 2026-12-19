@@ -1,10 +1,14 @@
 export type StudioRoute =
+  | "welcome"
+  | "ecosystem"
   | "portfolio"
   | "contracts"
   | "blast-radius"
   | "mutation-lab"
   | "scaffolder"
   | "runtime-spec";
+
+export type AudienceLens = "business" | "architect";
 
 export type ContractTab = "calibers" | "policies" | "crosswalks" | "action_gates" | "forbidden_bypasses";
 
@@ -15,6 +19,7 @@ export interface StudioNavTarget {
   filter?: string;
   itemId?: string;
   replayCase?: "case_c_unknown_sku" | "case_a_feishu_hold_isolation" | "case_b_tcpl_dual_formula";
+  lens?: AudienceLens;
 }
 
 export type RuntimeEngineState =

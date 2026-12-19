@@ -1,5 +1,6 @@
 import { Check, Copy, Download, Lock, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useAudienceLens } from "../context/AudienceLensContext";
 import type { ContractTab, StudioNavTarget, WorkbenchBundle, WorkbenchDomain } from "../types/workbench";
 import {
   copyToClipboard,
@@ -9,17 +10,17 @@ import {
   normalizeDomainItems,
   type NormalizedContractItem,
 } from "../utils/contractHelpers";
+import {
+  CONTRACT_TAB_LABELS,
+  formatEpistemicKind,
+  formatGovernanceState,
+  GLOSSARY_HINTS,
+} from "../utils/plainLanguageMap";
 import { ContractInspectorDrawer } from "../components/ContractInspectorDrawer";
 import { Badge, type BadgeTone } from "../components/ui/Badge";
 import { SolidButton } from "../components/ui/SolidButton";
 
-const TABS: Array<{ id: ContractTab; label: string }> = [
-  { id: "calibers", label: "度量口径 Calibers" },
-  { id: "policies", label: "策略红线 Policies" },
-  { id: "crosswalks", label: "实体与跨平台映射 Crosswalks" },
-  { id: "action_gates", label: "三态动作门禁 Action Gates" },
-  { id: "forbidden_bypasses", label: "旁路债务棘轮 Bypass Ratchets" },
-];
+const TAB_IDS: ContractTab[] = ["calibers", "policies", "crosswalks", "action_gates", "forbidden_bypasses"];
 
 type FilterId =
   | "all"
@@ -57,6 +58,7 @@ export function ContractExplorerView({
   onUpdateQuery,
   onNavigateTarget,
 }: ContractExplorerViewProps) {
+  const { lens, isBusiness } = useAudienceLens();
   const [keyword, setKeyword] = useState("");
   const [uriCopied, setUriCopied] = useState(false);
 
@@ -82,17 +84,21 @@ export function ContractExplorerView({
 
   const filterPills: Array<{ id: FilterId; label: string }> = useMemo(() => {
     const base: Array<{ id: FilterId; label: string }> = [{ id: "all", label: "全部" }];
-    if (activeTab === "calibers") base.push({ id: "disambiguation", label: "双口径消歧组" });
-    if (activeTab === "policies") {
-      base.push({ id: "fact", label: "Fact 客观事实" });
-      base.push({ id: "supplied_policy", label: "Supplied Policy" });
+    if (activeTab === "calibers") {
+      base.push({ id: "disambiguation", label: isBusiness ? "两套公式易混组" : "双口径消歧组" });
     }
-    if (activeTab === "crosswalks") base.push({ id: "non_exact", label: "非等价差集映射" });
-    base.push({ id: "enforced", label: "已生效 Enforced" });
-    base.push({ id: "shadow_audit", label: "影子审计 Shadow" });
-    base.push({ id: "todo_blocked", label: "含 TODO-confirm 阻塞" });
+    if (activeTab === "policies") {
+      base.push({ id: "fact", label: isBusiness ? "客观事实" : "Fact 客观事实" });
+      base.push({ id: "supplied_policy", label: isBusiness ? "老板拍板红线" : "Supplied Policy" });
+    }
+    if (activeTab === "crosswalks") {
+      base.push({ id: "non_exact", label: isBusiness ? "平台口径有差异" : "非等价差集映射" });
+    }
+    base.push({ id: "enforced", label: isBusiness ? "已上锁生效" : "已生效 Enforced" });
+    base.push({ id: "shadow_audit", label: isBusiness ? "试运行观察" : "影子审计 Shadow" });
+    base.push({ id: "todo_blocked", label: isBusiness ? "待负责人拍板签字" : "含 TODO-confirm 阻塞" });
     return base;
-  }, [activeTab]);
+  }, [activeTab, isBusiness]);
 
   const visibleItems = useMemo<NormalizedContractItem[]>(() => {
     const q = keyword.trim().toLowerCase();
@@ -164,32 +170,32 @@ export function ContractExplorerView({
           <div className="flex flex-wrap items-center gap-2">
             <SolidButton variant="secondary" onClick={handleCopyUri}>
               {uriCopied ? <Check className="h-3.5 w-3.5 text-pass-fg" /> : <Copy className="h-3.5 w-3.5" />}
-              {uriCopied ? "已复制 URI" : "复制 MCP 资源 URI"}
+              {uriCopied ? "已复制地址" : isBusiness ? "复制 AI 读取接口地址" : "复制 MCP 资源 URI"}
             </SolidButton>
             <SolidButton variant="primary" onClick={handleExportLock}>
               <Download className="h-3.5 w-3.5" />
-              导出当前域锁包 (.json)
+              {isBusiness ? "下载本场景规矩锁包 (.json)" : "导出当前域锁包 (.json)"}
             </SolidButton>
           </div>
         </div>
 
         {/* 5-Tuple Segment Tabs */}
         <div className="flex flex-wrap items-center gap-1.5 border-b border-outline bg-container-low px-4 py-2">
-          {TABS.map((t) => {
-            const active = activeTab === t.id;
+          {TAB_IDS.map((tabId) => {
+            const active = activeTab === tabId;
             return (
               <button
-                key={t.id}
+                key={tabId}
                 type="button"
-                onClick={() => onUpdateQuery({ tab: t.id, filter: "all" })}
+                onClick={() => onUpdateQuery({ tab: tabId, filter: "all" })}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2.5 py-1 text-xs ${
                   active
                     ? "border-outline-strong bg-container font-semibold text-ink-primary"
                     : "border-transparent bg-transparent text-ink-secondary hover:bg-container hover:text-ink-primary"
                 }`}
               >
-                <span>{t.label}</span>
-                <span className="font-mono tabular-nums text-ink-secondary">{tabCounts[t.id]}</span>
+                <span>{CONTRACT_TAB_LABELS[lens][tabId]}</span>
+                <span className="font-mono tabular-nums text-ink-secondary">{tabCounts[tabId]}</span>
               </button>
             );
           })}
@@ -231,7 +237,9 @@ export function ContractExplorerView({
         {/* Canonical Entities Bar when viewing Crosswalks */}
         {activeTab === "crosswalks" && entities.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-outline bg-code px-4 py-2 text-xs">
-            <span className="font-medium text-ink-secondary">Canonical Entities 主键：</span>
+            <span className="font-medium text-ink-secondary">
+              {isBusiness ? "公司统一业务对象主键：" : "Canonical Entities 主键："}
+            </span>
             {entities.map((ent) => {
               const eid = String(ent.id ?? "");
               const kf = Array.isArray(ent.key_fields) ? ent.key_fields.join(", ") : "—";
@@ -254,14 +262,20 @@ export function ContractExplorerView({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-outline bg-container-low text-ink-secondary">
               <tr>
-                <th className="px-4 py-2.5 font-medium">ID 与名称</th>
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">消歧徽章 / 精度</th>
-                <th className="px-3 py-2.5 font-medium">核心公式 / 基准值</th>
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">治理态与锚点</th>
+                <th className="px-4 py-2.5 font-medium">{isBusiness ? "规矩名称与编号" : "ID 与名称"}</th>
+                <th className="whitespace-nowrap px-3 py-2.5 font-medium" title={GLOSSARY_HINTS.sssom}>
+                  {isBusiness ? "口径身份证 / 差异等级" : "消歧徽章 / 精度"}
+                </th>
+                <th className="px-3 py-2.5 font-medium">{isBusiness ? "计算公式 / 红线数值" : "核心公式 / 基准值"}</th>
+                <th className="whitespace-nowrap px-3 py-2.5 font-medium">{isBusiness ? "生效状态" : "治理态与锚点"}</th>
                 {!drawerOpen && (
                   <>
-                    <th className="hidden whitespace-nowrap px-3 py-2.5 font-medium xl:table-cell">认知 / 冲突</th>
-                    <th className="hidden whitespace-nowrap px-4 py-2.5 font-medium xl:table-cell">晋升锁</th>
+                    <th className="hidden whitespace-nowrap px-3 py-2.5 font-medium xl:table-cell" title={GLOSSARY_HINTS.epistemic}>
+                      {isBusiness ? "规则性质 / 分歧号" : "认知 / 冲突"}
+                    </th>
+                    <th className="hidden whitespace-nowrap px-4 py-2.5 font-medium xl:table-cell" title={GLOSSARY_HINTS.todo_confirm}>
+                      {isBusiness ? "签字上锁状态" : "晋升锁"}
+                    </th>
                   </>
                 )}
               </tr>
@@ -296,11 +310,13 @@ export function ContractExplorerView({
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={stateBadgeTone(item.governanceState)}>{item.governanceState}</Badge>
+                          <Badge tone={stateBadgeTone(item.governanceState)}>
+                            {formatGovernanceState(item.governanceState, lens)}
+                          </Badge>
                           {item.isPromotionBlocked && drawerOpen && (
                             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-outline bg-disabled-bg px-2 py-0.5 text-xs text-disabled-fg">
                               <Lock className="h-3 w-3" />
-                              待裁决
+                              {isBusiness ? "待签字" : "待裁决"}
                             </span>
                           )}
                         </div>
@@ -309,7 +325,7 @@ export function ContractExplorerView({
                         <>
                           <td className="hidden whitespace-nowrap px-3 py-3 xl:table-cell">
                             <span className="font-mono text-ink-secondary">
-                              {item.epistemicKind ?? "—"}
+                              {formatEpistemicKind(item.epistemicKind, lens)}
                               {item.conflictId ? ` · ${item.conflictId}` : ""}
                             </span>
                           </td>
@@ -317,7 +333,7 @@ export function ContractExplorerView({
                             {item.isPromotionBlocked ? (
                               <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-outline bg-disabled-bg px-2.5 py-1 text-xs font-medium text-disabled-fg">
                                 <Lock className="h-3 w-3" />
-                                待裁决 · 禁升 Enforced
+                                {isBusiness ? "待老板拍板 · 禁自动生效" : "待裁决 · 禁升 Enforced"}
                               </span>
                             ) : (
                               <span className="text-xs text-ink-secondary">—</span>
