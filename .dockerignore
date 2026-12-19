@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+**/node_modules
+web/dist
+web/.vite
+**/__pycache__
+*.pyc
+.pytest_cache
+.playwright-mcp
+.impeccable
+.claude
+tmp
+drafts
+archive
+.DS_Store
+*.tsbuildinfo

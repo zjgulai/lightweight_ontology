@@ -40,7 +40,12 @@ lightweight_ontology/
 │       ├── mutate_runner.py                 # 6 类内置变异算子自证引擎（调用真实 independent_checker，零 sys.exit 替身）
 │       ├── portfolio.py                     # 联邦式多域组合校验与企业全域本体资产总表生成器（零编译核共享依赖）
 │       ├── scaffolder.py                    # 新业务域脚手架生成器（按四大 Profile 生成即编即验 domain.yaml 骨架）
-│       └── cli.py                           # argparse/subcommand CLI 路由（7 大子命令与 0/1/2 退出码统一映射）
+│       ├── workbench_exporter.py            # 【上层编排】确定性 OntoKit Studio 单文件 JSON 快照编译器（零时间戳、零本机路径）
+│       ├── server.py                        # 【上层编排】纯标准库 ThreadingHTTPServer 守护服务（7 个 REST API + SPA 单端口托管）
+│       └── cli.py                           # argparse/subcommand CLI 路由（9 大子命令与 0/1/2 退出码统一映射）
+├── artifacts/
+│   └── workbench/
+│       └── workbench-bundle.json            # 受 Git 追踪的确定性工作台快照工件（ontokit.workbench/v1，带 workbench_sha256 验签）
 ├── domains/
 │   └── <domain_id>/
 │       ├── domain.yaml                      # 五元组领域契约源文件
@@ -53,7 +58,8 @@ lightweight_ontology/
     ├── test_zero_shared_logic.py            # AST import 图硬断言：守卫编译核 ∩ 校验核 == ∅
     ├── test_compile_and_contracts.py        # scaffold→compile、纯标准库 contracts.py 验签 Fail-Closed 与 _provenance 单测
     ├── test_independent_checker_and_probes.py # 沙箱双仓探针、bool 陷阱、多行 JSON、主题错配、TODO 锁与 exit 2 单测
-    └── test_cli_commands.py                 # 6 大 CLI 子命令与 `python3 -I ./bin/ontokit` 端到端测试
+    ├── test_cli_commands.py                 # CLI 子命令与 `python3 -I ./bin/ontokit` 端到端测试
+    └── test_workbench_backend.py            # export-workbench 幂等验签与 `ontokit serve` 7 个 REST API 全链路单测
 ```
 
 ---
@@ -157,7 +163,7 @@ def build_provenance(lock: dict, policy_ids: list[str], gate_verdict: str, error
 
 ---
 
-## 4. 7 大 CLI 子命令精确契约
+## 4. 9 大 CLI 子命令精确契约
 
 统一三态退出码规范：**`0`** = 全部通过；**`1`** = 契约/校验/门禁违例（CI 阻断）；**`2`** = 前置环境、目录或 `SAGE_HUB` 目标仓缺失（记为「未运行」，不触发 Kill Criteria）。
 
@@ -170,6 +176,23 @@ def build_provenance(lock: dict, policy_ids: list[str], gate_verdict: str, error
 | **`ontokit mutate-test <domain_dir> [--sage-hub PATH]`** | `<domain_dir>/domain.yaml`、`<domain_dir>/dist/`、可选 `--sage-hub` | 在临时目录副本上逐一注入 **6 类内置变异算子**（`M1_DANGLING_CONFLICT_ID`、`M2_CONFLICT_TOPIC_MISMATCH`、`M3_ILLEGAL_TODO_PROMOTION`、`M4_CROSSWALK_DIFF_NOTE_DROP`、`M5_LOCKFILE_TAMPER`、`M6_BYPASS_RATCHET_BREACH`）并调用真实 `independent_checker`，验证 6/6 命中预期错误码 | `0` 6/6 变异算子全部捕获<br>`1` 任一算子逃逸或缺少编译锁文件<br>`2` `domain.yaml` 或显式传入的 `--sage-hub` 目标仓不可达 |
 | **`ontokit scaffold <new_domain_id> --profile <profile_name>`**<br>可选 `--out-dir domains` | 新域 slug ID + 四大内置 Profile（或 `custom`） | 生成 `<out_dir>/<new_domain_id>/domain.yaml` 骨架（必填限定词齐全、未确认处规范填 `TODO-confirm: ...`、默认 `shadow_audit` 零杜撰阈值），生成后可直接跑通 `compile` / `check` / `mutate-test` | `0` 脚手架生成成功<br>`1` 目标文件已存在（拒绝覆盖）、`domain_id` 不合法或 `profile` 不在枚举内 |
 | **`ontokit portfolio <domains_root>`**<br>可选 `--sage-hub PATH` `--strict` `--out PATH` | `<domains_root>`（自动按目录名排序发现所有含 `domain.yaml` 的子域）、可选 `--sage-hub` | 逐域调用 `independent_checker` 复核并执行 **3 项跨域联邦一致性检查**：① 全局 `domain_id` 唯一与各域 `dist/mcp_resources.json` 的 `ontology://...` URI 零冲突（`FEDERATION_MCP_URI_CONFLICT`）；② 共享核心实体（如 `SKU`）跨域 `kind` 与 `key_fields[0]` 主键对齐（`FEDERATION_ENTITY_KEY_MISMATCH`）；③ 全域治理成熟度汇总（`fact` vs `supplied_policy`、`enforced`/`shadow_audit`/`hold_pending_signoff`、`todo_confirm_blockers`、硬编码旁路债务水位与共享实体联邦映射表），传 `--out` 时生成 `PORTFOLIO_MATRIX.md` | `0` 全域校验与联邦不变量 100% 通过<br>`1` 任一子域违例、URI 冲突、重复 `domain_id` 或共享实体主键不一致<br>`2` `<domains_root>` 缺失/无子域，或显式传入 `--sage-hub` 时目标仓不可达 |
+| **`ontokit export-workbench`**<br>可选 `--domains-dir domains` `--sage-hub PATH` `--out artifacts/workbench/workbench-bundle.json` | 4 大业务域源与编译锁、可选只读 `--sage-hub` | 上层编排导出 `ontokit.workbench/v1` 单文件确定性快照 JSON（严禁写入墙钟时间戳与本机绝对路径），含 `workbench_sha256`、`kernel_proof`、`portfolio_summary`（含 `tri_repo_lock_parity` 与 `gates_catalog`）、4 域完整对象（含 4 层 `blast_radius_index`、3 档 `projections`、`mutation_catalog`）、`shadow_replay_presets`、`qualifier_profiles` 与 `search_index` | `0` 确定性快照导出成功且无路径泄漏<br>`1` 联邦校验失败、零共享退化或检出本机路径泄漏<br>`2` `domains_dir` 或显式 `--sage-hub` 缺失 |
+| **`ontokit serve`**<br>可选 `--host 127.0.0.1` `--port 8765` `--domains-dir domains` `--bundle-path artifacts/workbench/workbench-bundle.json` `--static-dir PATH` `--sage-hub PATH` `--mode sandbox\|local-dev` | 受控 `domains/`、`workbench-bundle.json`、可选 SPA `--static-dir` 与只读 `--sage-hub` | 100% 基于 Python 标准库 `http.server.ThreadingHTTPServer` 托管 7 个 `/api/v1/*` 端点；默认 `--mode sandbox` 开启写保护（`visitor_write_protected=true`），所有变异/篡改/脚手架编译一律在 `tempfile.TemporaryDirectory` 沙箱执行；传 `--static-dir` 时支持单端口前后端一体化 SPA 托管与路径穿越拦截 | 持续监听直至 `SIGINT`/`SIGTERM`；前置目录或显式 `--sage-hub` 缺失时立即 `exit 2` |
+
+### 4.1 `ontokit serve` REST API 与安全契约
+
+- **安全基线**：请求体硬上限 `MAX_BODY_BYTES = 1_048_576`（超限返回 `413 Payload Too Large`）；所有错误统一返回 `{"ok": false, "error_code": "...", "message": "..."}`；CORS 仅放行 `localhost`/`127.0.0.1` 与同源请求并处理 `OPTIONS` 预检；静态托管严格校验 `resolved_path.is_relative_to(static_root)` 防目录穿越，无扩展名缺失路径回退至 `index.html`。
+- **核心端点（全部接入真实 Python 内核）**：
+
+| 方法与路径 | 参数 / 请求体 | 行为与返回契约 |
+|---|---|---|
+| `GET /api/v1/healthz` | 无 | 实时复核主域锁 `bundle_sha256`、`workbench_sha256`、域与条目计数及可选三仓锁一致性；返回 `runtime_mode`（`tencent_cloud_sandbox` / `local_sage_hub_dev`）、`visitor_write_protected`、`sage_hub_connected` 与 `tri_repo_lock_parity` |
+| `GET /api/v1/workbench-bundle` | 无 | 返回最新导出的 `workbench-bundle.json` 快照载荷 |
+| `GET /api/v1/blast-radius` | `?domain=<id>&item=<id>` | 实时调用 `blast_radius` 构建 4 层拓扑节点/边、风险评级与 Markdown 报告（不存在返回 `404`） |
+| `GET /api/v1/loss-report` | `?domain=<id>&projection=<bot_prompt\|guest_public\|mcp_compact>` | 实时调用 `loss_report` 返回投影保留率、`held_items`、`entailment_preserved`（主域 `bot_prompt` 附加 `feishu_cards_summary`；非法参数返回 `400`） |
+| `POST /api/v1/mutate-verify` | `{domain_id, operator}` 或 `{domain_id, tamper_target, content}` | 在临时沙箱调用真实 `mutate_runner` / `independent_checker` 实测 `M1`–`M6`/`ALL` 或在线篡改 `lock_json`/`domain_yaml`，返回 `caught`、`exit_code`、`error_codes`、`original/recomputed bundle_sha256` 与 `duration_ms`，磁盘零写入 |
+| `POST /api/v1/shadow-replay` | `{case, sku_code?, surface?}` | 动态加载主域 `dist/contracts.py` 验签执行：`case_c_unknown_sku`（已知/别名放行 `ALLOWED`，未知返回 `VIOLATION_UNKNOWN_SKU` + `entailed_from_facts`）、`case_a_feishu_hold_isolation`（`88` 放行 / `27` `FILTERED` 隔离 + `entailed_under_supplied_policy`）、`case_b_tcpl_dual_formula`（M9 `$67.50` vs `$103.50`、`+53.33%`、`CONFLICTS#C24` 阻塞） |
+| `POST /api/v1/scaffold-preview` | `{domain_id, title?, qualifier_profile, crosswalk?, caliber?, policy?, requested_governance_state?}` | 在临时沙箱运行真实 `scaffolder` → `compiler` → `independent_checker`，返回 `validation`（含 `todo_confirm_blockers`、`enforced_promotion_locked` 与错误诊断）以及 `domain_yaml`、`contracts_py`、`lock_json` 预览 |
 
 ---
 

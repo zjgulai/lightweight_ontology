@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BIN_ONTOKIT = REPO_ROOT / "bin" / "ontokit"
 DOMAINS_ROOT = REPO_ROOT / "domains"
 PORTFOLIO_MATRIX_PATH = DOMAINS_ROOT / "PORTFOLIO_MATRIX.md"
+WORKBENCH_BUNDLE_PATH = REPO_ROOT / "artifacts" / "workbench" / "workbench-bundle.json"
 EXPECTED_DIST_FILES = ("ontology.lock.json", "contracts.py", "mcp_resources.json", "DICTIONARY.md")
 PROJECTIONS = ("guest_public", "bot_prompt", "mcp_compact")
 
@@ -178,9 +180,64 @@ def _gate_1_unit_tests(sage_hub: Path | None) -> str:
     return f"Zero-shared AST invariant + {summary}"
 
 
+def _verify_workbench_bundle_offline(bundle_bytes: bytes, domains: list[Path]) -> str:
+    """Verify workbench-bundle.json SHA-256 self-consistency, 4-domain lock parity, and item count in offline mode."""
+    import hashlib
+
+    bundle = json.loads(bundle_bytes.decode("utf-8"))
+    if not isinstance(bundle, dict) or bundle.get("bundle_format") != "ontokit.workbench/v1":
+        raise GateFailure("workbench-bundle.json has invalid or missing bundle_format")
+    declared = bundle.get("workbench_sha256")
+    body = {k: v for k, v in bundle.items() if k != "workbench_sha256"}
+    actual = hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    if not isinstance(declared, str) or declared != actual:
+        raise GateFailure(
+            f"workbench-bundle.json SHA-256 self-consistency failed: declared={declared} actual={actual}"
+        )
+
+    kp = bundle.get("kernel_proof") or {}
+    if not kp.get("zero_shared_logic_verified") or kp.get("intersection") != []:
+        raise GateFailure(f"workbench-bundle.json kernel_proof invalid: {kp}")
+
+    bundle_domains = {d["domain_id"]: d for d in bundle.get("domains") or [] if isinstance(d, dict)}
+    expected_item_total = 0
+    for d_dir in domains:
+        lock_obj = json.loads((d_dir / "dist" / "ontology.lock.json").read_text(encoding="utf-8"))
+        dom_id = lock_obj["domain_id"]
+        b_dom = bundle_domains.get(dom_id)
+        if b_dom is None:
+            raise GateFailure(f"workbench-bundle.json missing domain {dom_id!r}")
+        if (b_dom.get("lock") or {}).get("bundle_sha256") != lock_obj["bundle_sha256"]:
+            raise GateFailure(
+                f"workbench-bundle.json bundle_sha256 drift for {dom_id}: "
+                f"bundle={(b_dom.get('lock') or {}).get('bundle_sha256')} vs dist={lock_obj['bundle_sha256']}"
+            )
+        ec = lock_obj.get("entities_and_crosswalks") or {}
+        expected_item_total += (
+            len(ec.get("entities") or {})
+            + len(ec.get("crosswalks") or {})
+            + len(lock_obj.get("calibers") or {})
+            + len(lock_obj.get("policies") or {})
+            + len(lock_obj.get("action_gates") or {})
+            + len(lock_obj.get("forbidden_bypasses") or {})
+        )
+
+    ps = bundle.get("portfolio_summary") or {}
+    if ps.get("total_governed_items") != expected_item_total or len(bundle.get("search_index") or []) != expected_item_total:
+        raise GateFailure(
+            f"workbench-bundle.json item count mismatch: summary={ps.get('total_governed_items')} "
+            f"search_index={len(bundle.get('search_index') or [])} expected={expected_item_total}"
+        )
+    return f"workbench-bundle.json self-consistent ({expected_item_total} items, {len(domains)} locks, offline)"
+
+
 def _gate_2_compile_zero_drift(domains: list[Path], sage_hub: Path | None) -> str:
     if not PORTFOLIO_MATRIX_PATH.is_file():
         raise GateFailure("domains/PORTFOLIO_MATRIX.md is missing")
+    if not WORKBENCH_BUNDLE_PATH.is_file():
+        raise GateFailure("artifacts/workbench/workbench-bundle.json is missing")
 
     with tempfile.TemporaryDirectory(prefix="ontokit_gate2_") as tmp:
         tmp_root = Path(tmp)
@@ -231,7 +288,33 @@ def _gate_2_compile_zero_drift(domains: list[Path], sage_hub: Path | None) -> st
                 raise GateFailure("K4 DRIFT DETECTED: domains/PORTFOLIO_MATRIX.md diverges from offline portfolio projection")
             matrix_note = "PORTFOLIO_MATRIX.md structure & bypass sums verified (offline)"
 
-    return f"{len(domains)} domains x 4 artifacts ({checked_artifacts} files) byte-identical + {matrix_note}"
+        repo_bundle_bytes = WORKBENCH_BUNDLE_PATH.read_bytes()
+        if sage_hub is not None:
+            tmp_bundle = tmp_root / "workbench-bundle.json"
+            wb_cmd = [
+                sys.executable,
+                "-I",
+                str(BIN_ONTOKIT),
+                "export-workbench",
+                "--domains-dir",
+                "domains",
+                "--sage-hub",
+                str(sage_hub),
+                "--out",
+                str(tmp_bundle),
+            ]
+            proc_wb = _run_cmd(wb_cmd, env=_base_env(sage_hub))
+            if proc_wb.returncode != 0:
+                raise GateFailure(f"export-workbench failed:\n{proc_wb.stdout}{proc_wb.stderr}")
+            if tmp_bundle.read_bytes() != repo_bundle_bytes:
+                raise GateFailure(
+                    "K4 DRIFT DETECTED: artifacts/workbench/workbench-bundle.json differs byte-for-byte from live export"
+                )
+            bundle_note = "workbench-bundle.json byte-identical (live)"
+        else:
+            bundle_note = _verify_workbench_bundle_offline(repo_bundle_bytes, domains)
+
+    return f"{len(domains)} domains x 4 artifacts ({checked_artifacts} files) byte-identical + {matrix_note} + {bundle_note}"
 
 
 def _gate_3_portfolio_federation(sage_hub: Path | None) -> str:
@@ -293,8 +376,18 @@ def _gate_5_projection_loss(domains: list[Path], sage_hub: Path | None) -> str:
 
 
 def _iter_privacy_scan_files() -> list[Path]:
-    scan_roots = ("src", "bin", "schemas", "domains", "tests", "scripts", ".github")
-    explicit_files = ("README.md", "pyproject.toml")
+    scan_roots = ("src", "bin", "schemas", "domains", "artifacts", "tests", "scripts", ".github", "web/src", "web/scripts")
+    explicit_files = (
+        "README.md",
+        "pyproject.toml",
+        "Dockerfile",
+        "docker-compose.yml",
+        ".dockerignore",
+        "web/index.html",
+        "web/vite.config.ts",
+        "web/package.json",
+    )
+    pruned_dirs = {"__pycache__", "node_modules", ".vite"}
     collected: list[Path] = []
 
     for rel_dir in scan_roots:
@@ -304,7 +397,12 @@ def _iter_privacy_scan_files() -> list[Path]:
         for f in sorted(root_p.rglob("*")):
             if not f.is_file():
                 continue
-            if "__pycache__" in f.parts or f.name == ".DS_Store" or f.suffix == ".pyc":
+            rel_parts = f.relative_to(REPO_ROOT).parts
+            if any(part in pruned_dirs for part in rel_parts):
+                continue
+            if rel_parts[0] == "web" and "dist" in rel_parts:
+                continue
+            if f.name == ".DS_Store" or f.suffix == ".pyc":
                 continue
             collected.append(f)
 
@@ -439,6 +537,46 @@ def _gate_7_cross_repo_live(sage_hub: Path) -> str:
     return f"shadow_replay PASS (3/3 cases) + {wiring_summary} + legacy check_registry PASS/RED"
 
 
+def _gate_8_workbench_frontend(require_web: bool) -> tuple[str, str]:
+    """Run web craft gates, typecheck, Vitest, dual builds, and bundle byte-parity check."""
+    npm_bin = shutil.which("npm")
+    web_node_modules = REPO_ROOT / "web" / "node_modules"
+    if not npm_bin or not web_node_modules.is_dir():
+        missing_parts = []
+        if not npm_bin:
+            missing_parts.append("npm")
+        if not web_node_modules.is_dir():
+            missing_parts.append("web/node_modules")
+        msg = f"missing {', '.join(missing_parts)}"
+        if require_web:
+            raise GateFailure(f"--require-web specified, but {msg}")
+        return "SKIPPED (web dependencies not installed)", msg
+
+    steps = (
+        ("lint:craft", [npm_bin, "--prefix", "web", "run", "lint:craft"]),
+        ("typecheck", [npm_bin, "--prefix", "web", "run", "typecheck"]),
+        ("test", [npm_bin, "--prefix", "web", "test"]),
+        ("build:pages", [npm_bin, "--prefix", "web", "run", "build:pages"]),
+        ("build", [npm_bin, "--prefix", "web", "run", "build"]),
+    )
+    for label, cmd in steps:
+        proc = _run_cmd(cmd)
+        if proc.returncode != 0:
+            raise GateFailure(f"web {label} failed (exit={proc.returncode}):\n{proc.stdout}{proc.stderr}")
+
+    dist_index = REPO_ROOT / "web" / "dist" / "index.html"
+    dist_bundle = REPO_ROOT / "web" / "dist" / "data" / "workbench-bundle.json"
+    if not dist_index.is_file():
+        raise GateFailure("web/dist/index.html missing after build")
+    if not dist_bundle.is_file():
+        raise GateFailure("web/dist/data/workbench-bundle.json missing after build")
+    if dist_bundle.read_bytes() != WORKBENCH_BUNDLE_PATH.read_bytes():
+        raise GateFailure(
+            "K4 DRIFT DETECTED: web/dist/data/workbench-bundle.json differs byte-for-byte from artifacts/workbench/workbench-bundle.json"
+        )
+    return "PASS", "lint:craft + typecheck + vitest + build:pages + build OK + bundle byte-identical"
+
+
 def _resolve_sage_hub(arg_sage_hub: str | None, require_sage_hub: bool) -> Path | None:
     raw = arg_sage_hub if arg_sage_hub is not None else (os.environ.get("SAGE_HUB", "").strip() or None)
     if raw is None:
@@ -457,7 +595,7 @@ def _resolve_sage_hub(arg_sage_hub: str | None, require_sage_hub: bool) -> Path 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run all 7 verification gates for lightweight_ontology (offline & dual-repo modes)."
+        description="Run all 8 verification gates for lightweight_ontology (offline, dual-repo & web modes)."
     )
     parser.add_argument(
         "--sage-hub",
@@ -468,6 +606,11 @@ def main(argv: list[str] | None = None) -> int:
         "--require-sage-hub",
         action="store_true",
         help="Fail immediately (exit 1) if SAGE_HUB is not provided or sibling repos are unreachable",
+    )
+    parser.add_argument(
+        "--require-web",
+        action="store_true",
+        help="Fail immediately (exit 1) if npm or web/node_modules is unavailable for Gate 8",
     )
     args = parser.parse_args(argv)
 
@@ -480,7 +623,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     mode_label = "DUAL-REPO LIVE (<SAGE_HUB>)" if sage_hub is not None else "SINGLE-REPO OFFLINE"
-    print(f"=== lightweight_ontology 7-Gate Verification Suite [{mode_label}] ===")
+    print(f"=== lightweight_ontology 8-Gate Verification Suite [{mode_label}] ===")
 
     gate_specs = [
         ("Gate 1", "Zero-Shared Architecture & Unit Tests", lambda: _gate_1_unit_tests(sage_hub)),
@@ -532,10 +675,34 @@ def main(argv: list[str] | None = None) -> int:
         results.append(GateResult("Gate 7", "Cross-Repo Shadow Replay & Wiring Precheck", "PASS", dt_sec, detail7))
         print(f" [Gate 7] PASS ({dt_sec:.2f}s) Cross-Repo Shadow Replay & Wiring Precheck — {detail7}")
 
+    # Gate 8: Workbench Frontend Craft, Typecheck, Vitest & Dual-Build Parity
+    t0 = time.monotonic()
+    try:
+        status8, detail8 = _gate_8_workbench_frontend(args.require_web)
+    except Exception as exc:
+        dt_sec = time.monotonic() - t0
+        results.append(
+            GateResult("Gate 8", "Workbench Frontend Craft, Typecheck, Vitest & Dual-Build Parity", "FAIL", dt_sec, str(exc))
+        )
+        print(
+            f" [Gate 8] FAIL ({dt_sec:.2f}s) Workbench Frontend Craft, Typecheck, Vitest & Dual-Build Parity: {exc}",
+            file=sys.stderr,
+        )
+        print("VERIFY_ALL: FAIL (exit=1)", file=sys.stderr)
+        return 1
+    dt_sec = time.monotonic() - t0
+    results.append(
+        GateResult("Gate 8", "Workbench Frontend Craft, Typecheck, Vitest & Dual-Build Parity", status8, dt_sec, detail8)
+    )
+    if status8 == "PASS":
+        print(f" [Gate 8] PASS ({dt_sec:.2f}s) Workbench Frontend Craft, Typecheck, Vitest & Dual-Build Parity — {detail8}")
+    else:
+        print(f" [Gate 8] {status8} Workbench Frontend Craft, Typecheck, Vitest & Dual-Build Parity")
+
     total_sec = time.monotonic() - t_suite_start
     passed_n = sum(1 for r in results if r.status == "PASS")
     skipped_n = sum(1 for r in results if r.status.startswith("SKIPPED"))
-    print(f"VERIFY_ALL: PASS (passed={passed_n}/7, skipped={skipped_n}, duration={total_sec:.2f}s, exit=0)")
+    print(f"VERIFY_ALL: PASS (passed={passed_n}/8, skipped={skipped_n}, duration={total_sec:.2f}s, exit=0)")
     return 0
 
 

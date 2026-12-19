@@ -1,0 +1,77 @@
+name: Deploy OntoKit Studio to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-pages:
+    name: Verify & Build Static Isomorphic Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install ontokit and verify primary domain
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          python3 -I ./bin/ontokit check domains/ad_performance_attribution
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix web ci
+
+      - name: Run frontend craft gates, typecheck, and Vitest
+        run: |
+          npm --prefix web run lint:craft
+          npm --prefix web run typecheck
+          npm --prefix web test
+
+      - name: Build GitHub Pages bundle (/lightweight_ontology/)
+        run: |
+          npm --prefix web run build:pages
+          touch web/dist/.nojekyll
+          cp web/dist/index.html web/dist/404.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy-pages:
+    name: Publish to GitHub Pages
+    needs: build-pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

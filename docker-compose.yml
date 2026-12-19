@@ -1,0 +1,16 @@
+services:
+  ontokit-studio:
+    build: .
+    image: ontokit-studio:local
+    container_name: ontokit-studio
+    ports:
+      - "${ONTOKIT_PORT:-8765}:8765"
+    restart: unless-stopped
+    security_opt:
+      - "no-new-privileges:true"
+    tmpfs:
+      - "/tmp"
+    # Optional live tri-repo parity mount on Tencent Cloud hosts hosting AD-Growth & AD-Agent:
+    # volumes:
+    #   - /path/to/Sage_hub:/sage_hub:ro
+    # command: ["ontokit", "serve", "--host", "0.0.0.0", "--port", "8765", "--static-dir", "/app/web/dist", "--sage-hub", "/sage_hub", "--mode", "sandbox"]

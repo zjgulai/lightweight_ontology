@@ -27,12 +27,30 @@ ontokit check / portfolio / mutate-test ◄──(只读 AST/JSON/台账探针)�
 
 ---
 
-## 2. 60 秒快速上手（单仓离线 / 双仓实盘双轨可复现）
+## 2. OntoKit Studio 可视化控制面（腾讯云主站 + GitHub Pages 在线演示）
+
+本项目提供零重型依赖的双擎可视化治理工作台 **OntoKit Studio**（涵盖全域联邦总控台、五元组契约库 + `400px` 详情抽屉、4 列 SVG 分层爆炸半径拓扑、6 算子防伪变异与三仓影子回放实验室、新域脚手架向导、`⌘K` 全局检索与四态运行引擎真值对照）：
+
+- **GitHub Pages 在线演示（零后端 · Web Crypto SHA-256 同构微内核）**：<https://zjgulai.github.io/lightweight_ontology/>
+- **本地一键启动（前后端单端口 `:8765`）**：
+  ```bash
+  npm --prefix web ci && npm --prefix web run build
+  python3 -I ./bin/ontokit serve --static-dir web/dist --port 8765 --mode sandbox
+  ```
+- **腾讯云服务器容器部署（Docker Compose，详见 [`deployment-tencent-and-pages.md`](docs/workflows/deployment-tencent-and-pages.md)）**：
+  ```bash
+  ONTOKIT_PORT=8765 docker compose up -d --build
+  curl -fsS http://127.0.0.1:8765/api/v1/healthz
+  ```
+
+---
+
+## 3. 60 秒快速上手（单仓离线 / 双仓实盘双轨可复现）
 
 ### 轨道 A：单仓离线开箱即跑（无需相邻私有仓，GitHub Actions 同款门禁）
 
 ```bash
-# 1) 一键运行全仓 7 道总控门禁（离线模式下 Gate 1–6 全量执行，Gate 7 自动标 SKIPPED）
+# 1) 一键运行全仓 8 道总控门禁（离线模式下 Gate 1–6 + Gate 8 执行，Gate 7 自动标 SKIPPED）
 env -u SAGE_HUB python3 -I scripts/verify_all.py
 
 # 2) 用 4 条命令在 /tmp 生成、编译、独立校验并变异验证第 5 个新业务域
@@ -49,8 +67,8 @@ python3 -I ./bin/ontokit mutate-test /tmp/ontokit_quickstart/warranty_claims_gua
 ```bash
 export SAGE_HUB=/path/to/workspace_containing_AD_Growth_and_AD_Agent
 
-# 1) 执行含跨仓实盘回放与补丁兼容性预检的完整 7 道硬门禁
-python3 -I scripts/verify_all.py --sage-hub "$SAGE_HUB" --require-sage-hub
+# 1) 执行含跨仓实盘回放与前端构建一致性的完整 8 道硬门禁
+python3 -I scripts/verify_all.py --sage-hub "$SAGE_HUB" --require-sage-hub --require-web
 
 # 2) 单独查看全域联邦治理矩阵或运行 AD-Growth × AD-Agent 三大实盘案例影子回放
 python3 -I ./bin/ontokit portfolio domains --sage-hub "$SAGE_HUB" --strict
@@ -59,9 +77,9 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 
 ---
 
-## 3. 跨境电商品牌出海四大业务域联邦矩阵与 MVP 实证结果
+## 4. 跨境电商品牌出海四大业务域联邦矩阵与 MVP 实证结果
 
-### 3.1 四大业务域联邦治理总表（与 [`domains/PORTFOLIO_MATRIX.md`](domains/PORTFOLIO_MATRIX.md) 严格同步）
+### 4.1 四大业务域联邦治理总表（与 [`domains/PORTFOLIO_MATRIX.md`](domains/PORTFOLIO_MATRIX.md) 严格同步）
 
 - **全域汇总 `[事实]`**：**`4` 大联邦域** · **`173` 项受控语义资产**（`entities=22`, `crosswalks=45`, `calibers=43`, `policies=35`, `action_gates=13`, `forbidden_bypasses=15`）· **`16` 个 `ontology://` MCP URI 零冲突** · **跨域核心实体 `SKU`（主键 `sku_code`）4 域 100% 对齐** · **`37 / 37` 存量硬编码棘轮封顶（Wave A1 已清零 3 类共 5 处高危旁路）** · **`24 / 24`（4 域 × 6 算子）变异 100% 捕获**。
 
@@ -73,7 +91,7 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 | [`omnichannel_margin_inventory`](domains/omnichannel_margin_inventory/) | 全渠道税费剥离净贡献与库存水位切款 | 5 / 6 | 6 / 7 / 3 | 2 / 5 | 10 / 2 / 1 | 4 | `9/9` | `6/6` | `c5260c992c15…` |
 | **PORTFOLIO TOTAL (4 Domains)** | **跨境品牌出海全域语义联邦** | **22 / 45** | **43 / 35 / 13** | **11 / 24** | **41 / 32 / 5** | **47** | **`37 / 37`** | **`24 / 24`** | — |
 
-### 3.2 `AD-Growth × AD-Agent` MVP 五处实盘破损收口与三项影子回放实证
+### 4.2 `AD-Growth × AD-Agent` MVP 五处实盘破损收口与三项影子回放实证
 
 1. **五处已核实实盘破损纳管 `[事实]`**：
    - **TCPL 双公式相差 53.33%**：`economics.py`（`$67.50`）与 `budget_constitution.py`（`$103.50`）并存且 `CONFLICTS#C24` 待裁决，通过 `disambiguation_group` 双口径徽章与 `TODO-confirm` 晋升锁阻断未签核公式冒充唯一 `enforced` 真值；
@@ -91,18 +109,21 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 
 ---
 
-## 4. 分层仓库全景导航
+## 5. 分层仓库全景导航
 
-### 4.1 微内核、Schema 与自动化总控门禁
+### 5.1 微内核、Schema、工作台与自动化总控门禁
 | 路径 | 说明 |
 |---|---|
-| [`pyproject.toml`](pyproject.toml) · [`bin/ontokit`](bin/ontokit) | Python 包配置与免安装隔离执行入口（支持 `python3 -I ./bin/ontokit`，7 大子命令统一 `0/1/2` 退出码） |
+| [`pyproject.toml`](pyproject.toml) · [`bin/ontokit`](bin/ontokit) | Python 包配置与免安装隔离执行入口（支持 `python3 -I ./bin/ontokit`，9 大子命令统一 `0/1/2` 退出码） |
 | [`schemas/ontokit-domain-v1.schema.json`](schemas/ontokit-domain-v1.schema.json) | Draft 2020-12 五元组领域契约 JSON Schema（编译核与独立校验核唯一共享的静态数据规范） |
-| [`src/ontokit/`](src/ontokit/) | 微内核源码：`schema.py` + `compiler.py`（编译核）、`ast_probes.py` + `independent_checker.py`（零共享校验核）、`mutate_runner.py`、`portfolio.py`、`blast_radius.py`、`loss_report.py`、`scaffolder.py`、`cli.py` |
-| [`tests/`](tests/) | 零代码共享 AST 传递闭包断言、确定性编译、纯标准库契约验签、跨仓探针、四大业务域与联邦组合全量测试套件 |
-| [`scripts/verify_all.py`](scripts/verify_all.py) · [`.github/workflows/ontokit-ci.yml`](.github/workflows/ontokit-ci.yml) | 单仓离线 / 双仓实盘双模 7 道硬门禁一键总控脚本与 GitHub Actions Python 3.12 自动守门流水线 |
+| [`src/ontokit/`](src/ontokit/) | 微内核源码：`schema.py` + `compiler.py`（编译核）、`ast_probes.py` + `independent_checker.py`（零共享校验核）、`mutate_runner.py`、`portfolio.py`、`blast_radius.py`、`loss_report.py`、`scaffolder.py`、`workbench_exporter.py`、`server.py`、`cli.py` |
+| [`web/`](web/) | **OntoKit Studio 前端工作台**：Vite + React + TS + Tailwind + Lucide + Vitest、静态工艺门禁 `lint:craft`、浏览器 `Web Crypto SHA-256` 同构微内核与四态双擎运行时客户端 |
+| [`artifacts/workbench/workbench-bundle.json`](artifacts/workbench/workbench-bundle.json) | `ontokit export-workbench` 确定性导出的工作台单文件快照（`ontokit.workbench/v1`，零本机路径泄漏） |
+| [`Dockerfile`](Dockerfile) · [`docker-compose.yml`](docker-compose.yml) · [`docs/workflows/deployment-tencent-and-pages.md`](docs/workflows/deployment-tencent-and-pages.md) | 腾讯云两阶段生产容器编排、可选宿主机只读 `SAGE_HUB` 挂载方案与双端部署运维 SOP |
+| [`tests/`](tests/) | 零代码共享 AST 传递闭包断言、确定性编译、纯标准库契约验签、跨仓探针、四大业务域与工作台后端端到端单测（30 项全绿） |
+| [`scripts/verify_all.py`](scripts/verify_all.py) · [`.github/workflows/ontokit-ci.yml`](.github/workflows/ontokit-ci.yml) · [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) | 单仓离线 / 双仓实盘双模 **8 道硬门禁（Gate 1–8）** 总控脚本、Python 3.12 + Node 22 CI 与 GitHub Pages 自动发布流水线 |
 
-### 4.2 四大跨境业务域与无侵入接线包
+### 5.2 四大跨境业务域与无侵入接线包
 | 路径 | 说明 |
 |---|---|
 | [`domains/PORTFOLIO_MATRIX.md`](domains/PORTFOLIO_MATRIX.md) | `ontokit portfolio` 自动生成的企业全域轻量本体联邦资产、共享实体主键对齐与债务棘轮总表 |
@@ -112,7 +133,7 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 | [`domains/affiliate_brand_guard/`](domains/affiliate_brand_guard/) | 多国多联盟品牌词防劫持、白名单排己与 SSRF 安全锁业务域（`domain.yaml` + `dist/` + `reports/`） |
 | [`domains/omnichannel_margin_inventory/`](domains/omnichannel_margin_inventory/) | 全渠道 VAT 税费剥离净贡献底线、库存水位切款与挖角反制域（`domain.yaml` + `dist/` + `reports/`） |
 
-### 4.3 跨场景 SOP、30 分钟接入作战手册与历史起步模板
+### 5.3 跨场景 SOP、30 分钟接入作战手册与历史起步模板
 | 路径 | 说明 |
 |---|---|
 | [`docs/workflows/domain-onboarding-playbook.md`](docs/workflows/domain-onboarding-playbook.md) | **《30 分钟新业务场景复制与 Agent 接线作战手册》**：5 分钟快筛 → 15 分钟建域自证 → 10 分钟纯标准库接线 → S6 运营与无损回滚 |
@@ -120,10 +141,10 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 | [`docs/workflows/lightweight-ontology-sop-stable.md`](docs/workflows/lightweight-ontology-sop-stable.md) | 初版跨场景 7 步落地 SOP（历史稳定基线，只读保留） |
 | [`docs/workflows/templates/`](docs/workflows/templates/) | 初版可复用起步模板四件套：`registry-items.md`、`platform-objects.md`、`check_registry.py`（支持 `--mutate-fixture`）、`integration-example.diff` |
 
-### 4.4 架构推演、外部基准与历史审计档案
+### 5.4 架构推演、外部基准与历史审计档案
 | 路径 | 说明 |
 |---|---|
-| [`docs/architecture/ontokit-microkernel-spec.md`](docs/architecture/ontokit-microkernel-spec.md) | `ontokit` 微内核施工规范：零代码共享铁律、Canonical JSON SHA-256 握手协议与 7 大 CLI 契约 |
+| [`docs/architecture/ontokit-microkernel-spec.md`](docs/architecture/ontokit-microkernel-spec.md) | `ontokit` 微内核施工规范：零代码共享铁律、Canonical JSON SHA-256 握手协议与 9 大 CLI 契约 |
 | [`docs/knowledge/research/external-ontology-benchmark-202612.md`](docs/knowledge/research/external-ontology-benchmark-202612.md) | 五大外部本体参照系（Databricks / Ontology Anything / Open Ontologies / TrustGraph / LinkML·SSSOM）淘金与 Wave 1 盲区交叉审计 |
 | [`docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.md) | 广告投放场景完整正式推演方案（Markdown 版，及自包含内联 SVG 版 [`...stable.html`](docs/architecture/ontology-ad-landing-registry-and-provenance-gate-stable.html)） |
 | [`docs/knowledge/methodology-lightweight-ontology-v3.md`](docs/knowledge/methodology-lightweight-ontology-v3.md) | 输入方法论：《轻量级本体企业落地方法论与 SOP 总纲（v3·标准与学术溯源版）》（专家配总裁，2026-12-17） |
@@ -133,7 +154,7 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 
 ---
 
-## 5. 证据分级、脱敏约定与开源许可
+## 6. 证据分级、脱敏约定与开源许可
 
 - **证据分级**：`[事实]`（代码或只读命令可复核）、`[推断]`、`[推测]`、`[待核实]`、`[组织]`（组织层根因）、`[架构裁决]`、`[待 D1 实测]`。严禁把构建期 lint 当成运行时生效，严禁把离线 dry-run / 影子回放当成 L4 生产业务收益。
 - **跨仓路径与脱敏约定**：仓库内统一以 `AD-Agent/...`、`AD-Growth/...`、`AI组织变革/...` 指代相邻业务仓；`SAGE_HUB` 指代包含相邻仓的工作区根目录，受控源码与文档零本机绝对路径硬编码（由 `scripts/verify_all.py` Gate 6 强制守卫）。

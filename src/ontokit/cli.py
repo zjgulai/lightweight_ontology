@@ -1,4 +1,4 @@
-"""Unified CLI entrypoint for ontokit (7 subcommands, deterministic 0/1/2 exit codes)."""
+"""Unified CLI entrypoint for ontokit (9 subcommands, deterministic 0/1/2 exit codes)."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,8 @@ from ontokit.loss_report import VALID_PROJECTIONS, LossReportError, compute_loss
 from ontokit.mutate_runner import run_mutation_suite
 from ontokit.portfolio import check_portfolio
 from ontokit.scaffolder import ScaffoldError, scaffold_domain
+from ontokit.server import ServerConfig, serve_forever
+from ontokit.workbench_exporter import WorkbenchExportError, export_workbench_bundle
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -82,6 +84,39 @@ def _build_parser() -> argparse.ArgumentParser:
     p_port.add_argument("--sage-hub", default=None, help="Optional path to SAGE_HUB workspace root")
     p_port.add_argument("--strict", action="store_true", help="Promote warnings (e.g. pinned_line drift) to errors")
     p_port.add_argument("--out", default=None, help="Optional path to write federated PORTFOLIO_MATRIX.md")
+
+    p_wb = sub.add_parser(
+        "export-workbench",
+        help="Deterministically export single-file OntoKit Studio workbench snapshot JSON",
+    )
+    p_wb.add_argument("--domains-dir", default="domains", help="Directory containing domain subdirectories")
+    p_wb.add_argument("--sage-hub", default=None, help="Optional path to SAGE_HUB workspace root (read-only)")
+    p_wb.add_argument(
+        "--out",
+        default="artifacts/workbench/workbench-bundle.json",
+        help="Output path for deterministic workbench snapshot JSON",
+    )
+
+    p_srv = sub.add_parser(
+        "serve",
+        help="Start pure-stdlib HTTP daemon serving OntoKit Studio REST API and optional SPA static dir",
+    )
+    p_srv.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    p_srv.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
+    p_srv.add_argument("--domains-dir", default="domains", help="Directory containing domain subdirectories")
+    p_srv.add_argument(
+        "--bundle-path",
+        default="artifacts/workbench/workbench-bundle.json",
+        help="Path to exported workbench-bundle.json",
+    )
+    p_srv.add_argument("--static-dir", default=None, help="Optional built SPA static directory for single-port hosting")
+    p_srv.add_argument("--sage-hub", default=None, help="Optional path to SAGE_HUB workspace root (read-only)")
+    p_srv.add_argument(
+        "--mode",
+        choices=("sandbox", "local-dev"),
+        default="sandbox",
+        help="Runtime mode: sandbox (write-protected) or local-dev",
+    )
 
     return parser
 
@@ -163,6 +198,40 @@ def main(argv: list[str] | None = None) -> int:
         for line in report.format_lines():
             print(line)
         return report.exit_code
+
+    if args.command == "export-workbench":
+        try:
+            bundle = export_workbench_bundle(
+                args.domains_dir,
+                sage_hub=args.sage_hub,
+                out_path=args.out,
+            )
+        except FileNotFoundError as exc:
+            print(f"PRECONDITION_UNMET: {exc}", file=sys.stderr)
+            return 2
+        except WorkbenchExportError as exc:
+            print(f"EXPORT_WORKBENCH_ERROR: {exc}", file=sys.stderr)
+            return 1
+        ps = bundle["portfolio_summary"]
+        print(
+            f"EXPORT-WORKBENCH: PASS format={bundle['bundle_format']} "
+            f"domains={ps['domain_count']} items={ps['total_governed_items']} "
+            f"workbench_sha256={bundle['workbench_sha256']}"
+        )
+        print(f" bundle_written={_display_rel_path(args.out)}")
+        return 0
+
+    if args.command == "serve":
+        cfg = ServerConfig(
+            host=args.host,
+            port=args.port,
+            domains_dir=Path(args.domains_dir).resolve(),
+            bundle_path=Path(args.bundle_path).resolve(),
+            static_dir=Path(args.static_dir).resolve() if args.static_dir else None,
+            sage_hub=Path(args.sage_hub).resolve() if args.sage_hub else None,
+            mode=args.mode,
+        )
+        return serve_forever(cfg)
 
     return 2
 

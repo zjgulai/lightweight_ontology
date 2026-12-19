@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Sage Desktop 2.7 Light Baseline (Fashion-Editorial, Flat 1px Structural Precision) */
+:root,
+[data-theme="light"] {
+  --bg-surface: #F7F8FA;
+  --bg-container: #FFFFFF;
+  --bg-container-low: #F3F4F6;
+  --bg-code: #F3F4F6;
+  --border-outline: #E5E7EB;
+  --border-strong: #D1D5DB;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --cta-bg: #111827;
+  --cta-fg: #FFFFFF;
+  --disabled-bg: #E5E7EB;
+  --disabled-fg: #6B7280;
+
+  /* Low-saturation semantic pill tokens (Light) */
+  --tone-pass-bg: #ECFDF5;
+  --tone-pass-border: #A7F3D0;
+  --tone-pass-fg: #065F46;
+
+  --tone-warn-bg: #FFFBEB;
+  --tone-warn-border: #FDE68A;
+  --tone-warn-fg: #92400E;
+
+  --tone-danger-bg: #FEF2F2;
+  --tone-danger-border: #FECACA;
+  --tone-danger-fg: #991B1B;
+
+  --tone-neutral-bg: #F3F4F6;
+  --tone-neutral-border: #D1D5DB;
+  --tone-neutral-fg: #374151;
+}
+
+/* Sage Dark (Inverted-Border Ban: low-luminance slate 1px borders, zero white borders) */
+[data-theme="dark"] {
+  --bg-surface: #0B0F17;
+  --bg-container: #131922;
+  --bg-container-low: #0F141C;
+  --bg-code: #1A222E;
+  --border-outline: #263040;
+  --border-strong: #334155;
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --cta-bg: #F3F4F6;
+  --cta-fg: #111827;
+  --disabled-bg: #263040;
+  --disabled-fg: #6B7280;
+
+  /* Low-saturation semantic pill tokens (Dark) */
+  --tone-pass-bg: #0A251D;
+  --tone-pass-border: #14533F;
+  --tone-pass-fg: #6EE7B7;
+
+  --tone-warn-bg: #271E0B;
+  --tone-warn-border: #5C4415;
+  --tone-warn-fg: #FCD34D;
+
+  --tone-danger-bg: #2B1215;
+  --tone-danger-border: #612229;
+  --tone-danger-fg: #FCA5A5;
+
+  --tone-neutral-bg: #1A222E;
+  --tone-neutral-border: #334155;
+  --tone-neutral-fg: #CBD5E1;
+}
+
+/* Dynamic font scale: standard (13-28px, hard floor 12px) */
+:root,
+[data-font-scale="standard"] {
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+  --fs-3xl: 28px;
+}
+
+/* Dynamic font scale: x-large (14-34px) */
+[data-font-scale="x-large"] {
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-base: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 26px;
+  --fs-3xl: 34px;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: "Lato", "PingFang SC", system-ui, sans-serif;
+    font-size: var(--fs-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Red Hat Text", "PingFang SC", system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: "Red Hat Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin flat scrollbar matching 1px outline aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}

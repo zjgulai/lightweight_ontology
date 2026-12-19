@@ -16,3 +16,10 @@ __pycache__/
 .claude/
 tmp/
 drafts/
+
+# Frontend build & dependency artifacts
+node_modules/
+web/node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo
