@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,7 +28,26 @@ from ontokit.ast_probes import (
 
 _TODO_RE = re.compile(r"^TODO-confirm:\s+\S.*$")
 _CONFLICT_CID_RE = re.compile(r"^CONFLICTS#(C\d+)$")
-_DEFAULT_SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schemas" / "ontokit-domain-v1.schema.json"
+def _resolve_default_schema_path() -> Path:
+    """Resolve schemas/ontokit-domain-v1.schema.json across editable, wheel, and container installs."""
+    candidates: list[Path] = []
+    env_override = os.environ.get("ONTOKIT_SCHEMA_PATH", "").strip()
+    if env_override:
+        candidates.append(Path(env_override).resolve())
+    candidates.extend(
+        [
+            Path(__file__).resolve().parents[2] / "schemas" / "ontokit-domain-v1.schema.json",
+            Path.cwd().resolve() / "schemas" / "ontokit-domain-v1.schema.json",
+            Path("/app/schemas/ontokit-domain-v1.schema.json"),
+        ]
+    )
+    for cand in candidates:
+        if cand.is_file():
+            return cand
+    return candidates[0]
+
+
+_DEFAULT_SCHEMA_PATH = _resolve_default_schema_path()
 
 # Independently declared profile qualifier constraints (SOP v4 §3.2) — zero import from schema.py
 _INDEPENDENT_PROFILE_QUALIFIERS: dict[str, dict[str, frozenset[str]]] = {
@@ -399,7 +419,7 @@ def check_domain(
     """Independently verify domain.yaml, dist/ artifacts, and optional cross-repo bindings."""
     d_path = Path(domain_dir).resolve()
     yaml_path = d_path / "domain.yaml"
-    s_path = Path(schema_path).resolve() if schema_path is not None else _DEFAULT_SCHEMA_PATH
+    s_path = Path(schema_path).resolve() if schema_path is not None else _resolve_default_schema_path()
 
     if not yaml_path.is_file():
         return CheckReport(

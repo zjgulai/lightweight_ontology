@@ -801,13 +801,23 @@ def _make_handler(cfg: ServerConfig) -> type[BaseHTTPRequestHandler]:
                 return origin
             return None
 
+        def _cache_control_header(self, content_type: str) -> str:
+            req_path = urllib.parse.urlsplit(self.path).path
+            if req_path.startswith("/api/"):
+                return "no-store"
+            if req_path.startswith("/assets/"):
+                return "public, max-age=31536000, immutable"
+            if content_type.startswith("text/html"):
+                return "no-cache"
+            return "public, max-age=60"
+
         def _send_common_headers(self, content_type: str, content_length: int) -> None:
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(content_length))
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
-            self.send_header("Cache-Control", "no-store" if self.path.startswith("/api/") else "public, max-age=60")
+            self.send_header("Cache-Control", self._cache_control_header(content_type))
             cors = self._cors_origin()
             if cors:
                 self.send_header("Access-Control-Allow-Origin", cors)

@@ -2,8 +2,11 @@
 FROM node:22-alpine AS web-builder
 WORKDIR /app
 
+ARG NPM_REGISTRY=""
+
 COPY web/package.json web/package-lock.json ./web/
-RUN npm --prefix /app/web ci
+RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi \
+    && npm --prefix /app/web ci
 
 COPY web/ ./web/
 COPY artifacts/workbench/workbench-bundle.json ./artifacts/workbench/workbench-bundle.json
@@ -15,6 +18,11 @@ RUN npm --prefix /app/web run lint:craft \
 FROM python:3.12-slim AS runtime
 WORKDIR /app
 
+ARG PIP_INDEX_URL=""
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ONTOKIT_SCHEMA_PATH=/app/schemas/ontokit-domain-v1.schema.json
+
 RUN groupadd --system ontokit && useradd --system --gid ontokit --create-home ontokit
 
 COPY pyproject.toml ./
@@ -24,7 +32,12 @@ COPY schemas/ ./schemas/
 COPY domains/ ./domains/
 COPY artifacts/ ./artifacts/
 
-RUN pip install --no-cache-dir . && chown -R ontokit:ontokit /app
+RUN if [ -n "$PIP_INDEX_URL" ]; then \
+      pip install --no-cache-dir -i "$PIP_INDEX_URL" .; \
+    else \
+      pip install --no-cache-dir .; \
+    fi \
+    && chown -R ontokit:ontokit /app
 
 COPY --from=web-builder --chown=ontokit:ontokit /app/web/dist ./web/dist
 

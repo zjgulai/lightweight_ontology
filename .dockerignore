@@ -13,5 +13,6 @@ web/.vite
 tmp
 drafts
 archive
+deploy
 .DS_Store
 *.tsbuildinfo

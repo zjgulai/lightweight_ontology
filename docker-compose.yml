@@ -1,16 +1,38 @@
 services:
   ontokit-studio:
-    build: .
+    build:
+      context: .
+      args:
+        NPM_REGISTRY: "${NPM_REGISTRY:-}"
+        PIP_INDEX_URL: "${PIP_INDEX_URL:-}"
     image: ontokit-studio:local
     container_name: ontokit-studio
     ports:
-      - "${ONTOKIT_PORT:-8765}:8765"
+      - "${ONTOKIT_BIND:-127.0.0.1}:${ONTOKIT_PORT:-8765}:8765"
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    read_only: true
     restart: unless-stopped
     security_opt:
       - "no-new-privileges:true"
     tmpfs:
-      - "/tmp"
-    # Optional live tri-repo parity mount on Tencent Cloud hosts hosting AD-Growth & AD-Agent:
+      - "/tmp:rw,noexec,nosuid,size=128m"
+    mem_limit: 512m
+    cpus: "1.0"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ontokit-studio-net
+    # Optional live tri-repo parity mount on hosts co-locating AD-Growth & AD-Agent:
     # volumes:
     #   - /path/to/Sage_hub:/sage_hub:ro
     # command: ["ontokit", "serve", "--host", "0.0.0.0", "--port", "8765", "--static-dir", "/app/web/dist", "--sage-hub", "/sage_hub", "--mode", "sandbox"]
+
+networks:
+  ontokit-studio-net:
+    name: ontokit-studio-net
+    driver: bridge

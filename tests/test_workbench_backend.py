@@ -395,12 +395,19 @@ class TestWorkbenchServerEndToEnd(unittest.TestCase):
         self.assertEqual(resp.status, 204)
         self.assertEqual(resp.getheader("Access-Control-Allow-Origin"), "http://localhost:5173")
 
-        # 2. SPA fallback on extensionless route
+        # 2. SPA fallback on extensionless route + Cache-Control header policy
         conn.request("GET", "/graph/blast-radius")
         resp_spa = conn.getresponse()
         body_spa = resp_spa.read().decode("utf-8")
         self.assertEqual(resp_spa.status, 200)
         self.assertIn("OntoKit SPA", body_spa)
+        self.assertEqual(resp_spa.getheader("Cache-Control"), "no-cache")
+
+        conn.request("GET", "/api/v1/healthz")
+        resp_api_cc = conn.getresponse()
+        resp_api_cc.read()
+        self.assertEqual(resp_api_cc.status, 200)
+        self.assertEqual(resp_api_cc.getheader("Cache-Control"), "no-store")
 
         # 3. Directory traversal blocked (both raw and percent-encoded)
         for bad_path in ("/../pyproject.toml", "/%2e%2e/pyproject.toml"):

@@ -376,7 +376,7 @@ def _gate_5_projection_loss(domains: list[Path], sage_hub: Path | None) -> str:
 
 
 def _iter_privacy_scan_files() -> list[Path]:
-    scan_roots = ("src", "bin", "schemas", "domains", "artifacts", "tests", "scripts", ".github", "web/src", "web/scripts")
+    scan_roots = ("src", "bin", "schemas", "domains", "artifacts", "deploy", "tests", "scripts", ".github", "web/src", "web/scripts")
     explicit_files = (
         "README.md",
         "pyproject.toml",

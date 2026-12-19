@@ -6,19 +6,22 @@
 
 ## 1. 腾讯云服务器 Docker Compose 部署 SOP
 
-### 1.1 一键构建与启动（默认 `--mode sandbox` 访客写保护）
+### 1.1 一键构建与启动（默认 `127.0.0.1:8765` 回环 + `--mode sandbox` 只读根文件系统）
 
 ```bash
-git clone https://github.com/zjgulai/lightweight_ontology.git
-cd lightweight_ontology
+# 直连 GitHub 环境：
+git clone https://github.com/zjgulai/lightweight_ontology.git /opt/ontokit-studio
+cd /opt/ontokit-studio
 
-# 默认监听宿主机 8765（可通过 ONTOKIT_PORT 覆盖）
+# 若国内宿主机直连 github.com/pypi.org 受限，可通过 git bundle 同步后传国内镜像构建参数：
+NPM_REGISTRY=https://registry.npmmirror.com \
+PIP_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple/ \
 ONTOKIT_PORT=8765 docker compose up -d --build
 docker compose ps
 ```
 
 - 镜像采用两阶段构建：`node:22-alpine` 仅执行 `lint:craft` / `typecheck` / `build` 产出 `/` 静态包，`python:3.12-slim` 以非特权用户 `ontokit` 运行纯标准库 `ThreadingHTTPServer`，无 FastAPI/uvicorn/curl 等多余依赖。
-- 默认开启 `security_opt: ["no-new-privileges:true"]` 与内存临时目录 `tmpfs: ["/tmp"]`，全部变异压测、篡改验真与脚手架编译均在临时沙箱完成后即刻销毁，零写入 `domains/` 或 `artifacts/`。
+- 默认绑定 `127.0.0.1:8765`（严禁直曝公网）、独立桥接网络 `ontokit-studio-net`、`read_only: true` 根文件系统、`security_opt: ["no-new-privileges:true"]` 与 `tmpfs: ["/tmp:rw,noexec,nosuid,size=128m"]`，全部变异压测、篡改验真与脚手架编译均在内存临时沙箱完成后即刻销毁。
 
 ### 1.2 健康检查与实盘验真
 
@@ -50,30 +53,16 @@ curl -fsS http://127.0.0.1:8765/api/v1/healthz | python3 -m json.tool
       - "sandbox"
 ```
 
-### 1.4 Nginx HTTPS 反向代理最小配置
+### 1.4 Nginx HTTPS 反向代理与证书签发
 
-```nginx
-server {
-    listen 443 ssl http2;
-    server_name ontology.example.com;
+标准生产配置已沉淀于 [`deploy/nginx/ontology.sagegogo.com.conf`](../../deploy/nginx/ontology.sagegogo.com.conf)（支持 HTTP/2、HSTS、安全响应头去重与 dotfile `404` 拦截）。首次部署按两步签发 Let's Encrypt 证书：
 
-    location /api/ {
-        proxy_pass http://127.0.0.1:8765;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        client_max_body_size 1m;
-    }
-
-    location /data/workbench-bundle.json {
-        proxy_pass http://127.0.0.1:8765;
-        add_header Cache-Control "public, max-age=60";
-    }
-
-    location / {
-        proxy_pass http://127.0.0.1:8765;
-        proxy_set_header Host $host;
-    }
-}
+```bash
+# 1) 临时下发 80 段 ACME 校验配置并重载 Nginx，签发证书
+certbot certonly --webroot -w /var/www/letsencrypt -d ontology.sagegogo.com --non-interactive --agree-tos
+# 2) 安装完整 80->443 配置并校权重载
+cp /opt/ontokit-studio/deploy/nginx/ontology.sagegogo.com.conf /etc/nginx/conf.d/ontology.sagegogo.com.conf
+nginx -t && nginx -s reload
 ```
 
 ### 1.5 零停机更新与快速回滚
