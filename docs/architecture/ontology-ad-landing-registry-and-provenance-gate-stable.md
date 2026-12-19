@@ -44,7 +44,7 @@ source: human+ai
 | G2 | 本层交付物中人写数值/枚举/计数 == 0，且每个口径数字可 grep 到派生代码位置 + ≥1 条 CI 断言 |
 | G3 | 改 `rules.json` 的 `ad:rule:eq-primary` 或重排 CONFLICTS C 编号 → 对侧 CI 变红（引用闭合可证伪）（G3 只判门禁接通性，不判本体必要性） |
 | G4 | 类型化口径只覆盖已核实同名不同域案例；实现限定为既有 43 键加引用与限定词字段 + 一处断言；偏差须显式申报 |
-| G5 | W4 工单差 ≥15% 且方向可被 CONFLICTS 解释；<15% 停止（G5 只判先接哪些口径与 L5 公网投影是否启用，不判本体存在性、不停用名称） |
+| G5 | W4 影子差集：同一 preset、同一输入，只切换一个改读点（旧硬编码 vs 注册表单点）跑 dry_run，被改判的广告-日集合差非空且方向可被 CONFLICTS 解释 → 口径值是真实决策变量，继续；差集为空 → 该改读点不敏感、L5 公网投影不启用（G5 只判口径敏感度与 L5 公网投影是否启用，不判本体存在性、不停用名称） |
 | G6 | ≤0.5h/周 投入封顶且自动下线线可判 |
 
 **术语与行话锚点（全文一律按此指代，四词不作同义互换；把「图谱」当「本体」用即概念偷换）**：本体＝模式契约（类型契约 + 属性形状 + 规则语义 + 生命周期过滤）**且契约在消费端生效**；本仓现状＝词表层已建（classes 28 / relations 27 / terms 18 / rules 17）＋实例语料已建（1394 节点/2540 边）＋生效层未建（`AD-Agent/src/` 唯一读取的 schema 文件是 terms.json，逐条见 §1.2.1），本项目要建的就是生效层＋跨仓绑定；图谱＝graph 实例层（1394 节点/2540 边）；语义层＝graph/README.md:15 的「ad-agent-qa 语义层」（模式层＋实例层合称）；口径注册表＝AD-Growth `PARAMETER_SCHEMA` 43 键＋本层 `registry_ref`/`semantic_aliases`。行话（正文只解释这一次）：门禁＝CI 里一条**会失败**的检查，不是提示；引用闭合＝A 写的编号在 B 里真存在且语义对得上；可解引用／悬空＝那编号点得到／点不到；变异测试＝故意改坏一处（删目录、挪编号）看 CI 会不会红；棘轮＝只拦新增、存量列清单逐月清零；派生＝数字由脚本算出写入、不由人手抄；别名归一＝把 UK／GB／United Kingdom 收到同一 canonical 值；口径＝一个指标怎么算（公式、单位、窗口、币种、出处）；preset＝事先配好的一组阈值；hold 卡＝内容已写但业务未签字的卡；kill criteria／G 判据＝预写死的停止条件，触发即执行，不许「再观察」；`dry_run`＝只计算不落地、不真改平台设置。OWL2 profile／RDF／SPARQL／SHACL／R2RML＝方法论 v3 推荐的五件标准工具，本方案**一个都不引入**（数据本已躺在 JSON 与单个 DuckDB 里，无跨源查询也无自动推理；逐条见 §3.1）。
@@ -57,7 +57,7 @@ source: human+ai
 
 **第一周**：D1 两项实测、D2–D3 lint 基线、D4–D5 交付，逐日展开与验收见 §5。动手前重测 delta：[事实] AD-Agent 本地领先 `origin/main` 2 个提交（b1a8a3a、9452b24），`tests/test_kb_t_w4_07_signoff.py:70-75` 已断言 `visible_in(HOLD, formal/internal) is False`，W4-07 可能已做掉门禁侧一半，不能照清单全做。
 
-**对外名称**：「广告投放轻量本体（口径注册表 + 引用门禁）」——本体名与工程侧名并列使用，不再互相替换。**双 kill 条款**：G3 变异不红 → 判「跨仓引用门禁未接通」，只回滚 L4 双仓接线与 L5，W3a/W3b 降级为单仓 lint 继续执行（K1）；G5 工单差 <15% → 只撤 L5 公网投影形态与「提升决策质量」措辞，保留 W1–W3b 的修复与门禁（K2）。两条各自独立触发，不可合并成一条终止条款。§8 K1–K7 触发条件：可机器检测的条款（K1–K4/K6）首次出现即锁/停，不等观察窗口；K3 的「命中数低持续 2 周停」与 K5 的「90 天无使用证据下线」（§6 信号 5）是预写的二次确认窗口，不是「再观察」。
+**对外名称**：「广告投放轻量本体（口径注册表 + 引用门禁）」——本体名与工程侧名并列使用，不再互相替换。**双 kill 条款**：G3 变异不红 → 判「跨仓引用门禁未接通」，只回滚 L4 双仓接线与 L5，W3a/W3b 降级为单仓 lint 继续执行（K1）；G5 影子差集为空 → 只撤 L5 公网投影形态与「提升决策质量」措辞，保留 W1–W3b 的修复与门禁（K2）。两条各自独立触发，不可合并成一条终止条款。§8 K1–K7 触发条件：可机器检测的条款（K1–K4/K6）首次出现即锁/停，不等观察窗口；K3 的「命中数低持续 2 周停」与 K5 的「90 天无使用证据下线」（§6 信号 5）是预写的二次确认窗口，不是「再观察」。
 
 **非工程读者最短路径**：该不该做、投多少 → §0＋§2.0＋§12.2；要开工 → §4＋§5；何时该停 → §8。
 
@@ -180,7 +180,7 @@ source: human+ai
 | 飞书 Bot 问「Momcozy 内部 ROAS/CAC 考核口径」 | `src/kb_bot/kb.py:106` 全量 `rglob` 无 `visible_in`，会引用 `cards/fundamentals/momcozy-internal-metrics.md`（`status: hold_pending_signoff`） | 复用 `src/kb_bot/domain.py:41` 的 `policy.visible_in`，该 chunk 不出现在答案上下文 | Bot/Web 同问的引用列表差集：Bot 面不含该卡且与 Web 面一致 |
 | 引用溯源标签 | `src/kb_bot/kb.py:145` 的 `source="CONFLICTS.md"` 自由文本 | `CONFLICTS#C19` 可解引用指针，悬空时 CI 红（起步工件 `integration-example.diff`、`check_registry.py` 已跑通） | 注入 `CONFLICTS#C999` → `check_registry.py` 报「悬空」且 exit 1 |
 | 产线知识可达性 | `ad.sagegogo.com/mcp` 的 `kb_stats` 的 `graph_nodes`（`src/kb_ops/mcp_server.py:308` 输出）为 [待 D1 实测] | 与 `graph/dist/graph.json` 的 `stats.nodes=1393` 一致，因而 `kb_graph_search` / `context_for` 的注入结果从空/过期变为可枚举 | D1 记录 `graph_nodes` 数值，与 1393 差值须为 0 |
-| 决策侧 | `trigger_hub.py:371` 硬编码 `platform_roas >= 4.0`；TCPL 双公式未改名（$67.50 vs $103.50，路径见 §1.2），`meta_preflight.py:216` 取后者 | 本层**不改判定控制流**（阈值语义、分支、动作类型不动）；但被引用的口径值必须从注册表单点读取：4.0 改读 `ceo_roas_green_min`、双公式显式改名后 Campaign 名/规则改用哪个 key、`1500.0` 19 处改读 `daily_budget_usd`。已核实烧钱五处在 W1/W3a 直接改读注册表，这就是本项目对决策质量的改变面 | 是否改变工单集合由 G5 实验（W4）判；G5 未跑前写「G5 未跑」，不写否定结论 |
+| 决策侧 | `trigger_hub.py:371` 硬编码 `platform_roas >= 4.0`；TCPL 双公式未改名（$67.50 vs $103.50，路径见 §1.2），`meta_preflight.py:216` 取后者 | 本层**不改判定控制流**（阈值语义、分支、动作类型不动）；但被引用的口径值必须从注册表单点读取：4.0 改读 `ceo_roas_green_min`、双公式显式改名后 Campaign 名/规则改用哪个 key、`1500.0` 19 处改读 `daily_budget_usd`。已核实烧钱五处在 W1/W3a 直接改读注册表，这就是本项目对决策质量的改变面 | 是否改判由 W4 影子差集（同一 preset 下旧硬编码 vs 注册表单点）判；G5 未跑前写「G5 未跑」，不写否定结论 |
 
 **价值分层**
 1. [事实] 确定可得：4 类 bug + 1 条断言 + 数字单一权威化 + 最小可运行本体切片（registry 形状落进 `parameter_schema` ＋ 一处单仓 CI 断言 ＋ 一篇 ADR），≈1 sprint，可判真假（§0「建什么」、§5 W1、§5.0）。该 [事实] 只覆盖「代码里没有守卫、没有解析器」（grep 可复核），不覆盖「生产端点已实测为空」——后者是 §1.2 的机制推断（§12.2 A1），D1 实测前不得对外当既成事实引用。
@@ -202,13 +202,18 @@ source: human+ai
 **V5 自述数字单一权威化：互斥取值处数 3 → 1。**
 基线 [事实]：节点数 3 处互斥（README.md:8 = 996·2039 / INDEX.md:197 = 1231·2316 / 磁盘累加 = 1394·2540；dist = 1393；另有宽口径 1418＝1394 ＋ `instances/s23-wb-growth.edges.json` 内嵌 24 个 nodes，见 §1.2.1，引用时须同时写口径）；工具数 2 处（`MCP_STANDARD_v1.md:60,64` = 58 / `mcp_catalog_meta.py` = 60；`== 60` 工具数断言 19 行，口径见 §1.3）；裁决项 3 处（README:11 = 23 / QUERY:53 = 17 / CONFLICTS 主表 56 行·30 项，行与项是两个计数口径）。取数命令：`python -m kb_ops --stats` 生成 + `git diff --exit-code`；断言位置：`AD-Agent/.github/workflows/ci.yml` 的派生 diff step（W3a）。
 
-**V6 决策敏感度 A/B（止损用，非增益；G5 的实验门）。**
-- 前置：一份真实 Meta Ads Manager 导出，≥120 条广告-日、覆盖 ≥3 SKU × ≥2 渠道，需从生产账户手工导出，本仓样本不可用。本仓现况 [事实]（只读查询 `AD-Growth/data/ad_growth.duckdb`）：`meta_performance_ads=0`、`analyzed_ads=25`、`action_logs=1`，`data/sample_meta_ads_manager_en.csv` 含表头 9 行＝8 条数据，均低于 ≥120 广告-日下限。
-- arms = {`daily_steady`, `peak_promo_scale`, `tiktok_profit_defense`}（三 preset 在 `runtime_config.py:113/124/150` 实存），逐 arm 跑 `run_daily_patrol(source="seed_csv", preset_id=…, dry_run=True, json_summary_out=…)`；原语已实证于 `tests/test_step11_daily_patrol.py:23-58`，fixture 用 `runtime_config.snapshot_state()/restore_snapshot()` 隔离，不污染全局。
-- 指标：工单集合 Jaccard 差 / 差集大小、止损类动作占比（`stoploss_spend_tcpl_mult` 两档）、verdict 对 `usd_to_rmb_fx` 与 `gtm_overhead_ratio` 的敏感度。回填标签用 `action_logs` 的 `review_status/rollback_reason/post_cpa_usd`（`storage.py:135-141` 已建表）。
-- 判据（G5，全文统一）：**G5 只判两件事——(1) 哪些口径值得先接（按 arm 间差集排序）、(2) L5 公网投影形态是否启用；G5 不作为本体存在性判据，也不停用「轻量本体」一名。** arms 间工单差 ≥15% 且方向可被 CONFLICTS 台账解释 → 继续；差 <15% 即停止该形态；落在 5%–15% 区间时重跑一次并延长语料窗口，仍 <15% 停止。
-- **A/B 判别力硬化（样本量与判据能否真区分差异）**：「工单差」量纲必须先固定，否则 15% 不可判。每 arm 工单集合 = `generate_8gate_five_part_tickets` 返回的 `tickets[].ad_id` 去重集（`decision_engine.py:387-395` 有 `ad_id`，`daily_patrol.py:260-264` 传入同一份 `persisted_ads`）；工单差 = 两两 arm 的 `|A∪B|−|A∩B|` / `|A∪B|`（即 1−Jaccard，百分数），取 3 组两两比较最大值；`total_tickets_count`（`daily_patrol.py:348`）与 `json_summary_out` 的 summary 只作对账、不作判据。另加两条下限：每 arm `tickets[]` 非空、`ads_evaluated`（`decision_engine.py:278`，同一返回体在 :439 重复一次）≥120；任一不满足即记「**G5 未跑**」入 §11：不触发 K2、不撤 L5 之外的任何交付、不停用名称；语料到位后仍不得以「样本小所以看不出差」复活已判的 <15% 结论。分母固定：同一份 CSV、同一 `daily_budget_usd`、同一 `l0_health`，只变 `preset_id`。现有 `data/sample_meta_ads_manager_en.csv` 含表头 9 行（8 条数据）、`meta_performance_ads=0` 不满足下限，故本仓样本跑出的任何工单差一律无效（`analyzed_ads` 25 条只可用于 §5 W4-a 影子基线，不判 G5）；重跑用延长后的语料窗口重算同一公式，禁止换成 `p0_tickets_count` 等口径让差变大。
-- [事实] 注意：`threshold_profile`（s104_playbook|s25_aligned）只在 `meta_preflight.py:298,307-308` 校验/消费，`run_daily_patrol`（`daily_patrol.py:95-110`）签名不含该参数。故 2×3 矩阵不成立，arms 先只做 3 preset；profile 轴列为可选扩展，且接入它会触碰决策链，与「decision_engine 判定逻辑不动」冲突。
+**V6 口径敏感度影子校验（G5）。**
+
+**结论先行：原「三 preset 工单差 ≥15%」的 A/B 设计测不到本体。** arms 只变 `preset_id`（三 preset 在 `runtime_config.py:113/124/150` 实存），而本层不改判定控制流 → 同一 preset 下注册表在与不在，工单集合不变；且本仓现况 `meta_performance_ads=0`、`analyzed_ads=25`、`data/sample_meta_ads_manager_en.csv` 含表头 9 行＝8 条数据，≥120 广告-日的门槛当前不可达。故改为**同一 preset、只切换改读点的 before/after 影子差集**。
+
+- 设计：同一份输入、同一 `daily_budget_usd`、同一 `l0_health`、同一 preset，只切换一个 W1/W3a 改读点：
+  - A 臂 = 现状硬编码/现状实现（`trigger_hub.py:371` 的 4.0；止血线 0.70；TCPL $67.50）；
+  - B 臂 = 同一路径改读注册表单点（值不变，只变来源，例如 `trigger_hub` 读 `ceo_roas_green_min`、止血线路径读同一 key）；
+  - 各跑 `run_daily_patrol(..., dry_run=True, json_summary_out=...)`（原语已实证于 `tests/test_step11_daily_patrol.py:23-58`；fixture 用 `runtime_config.snapshot_state()/restore_snapshot()` 隔离，不污染全局）。
+- 指标：被改判的广告-日集合差 = `generate_8gate_five_part_tickets` 返回的 `tickets[].ad_id` 去重集对称差（`decision_engine.py:387-395` 有 `ad_id`，`daily_patrol.py:260-264` 传入同一份 `persisted_ads`），加止损类动作计数差；输出绝对差集与占被评估广告-日的比例。**确定性 dry_run，无重复抽样，不声称统计显著性。**
+- 判据（G5，全文统一）：**G5 只判口径敏感度与 L5 公网投影是否启用；不作为本体存在性判据，也不停用「轻量本体」一名。** 差集非空且方向可被 CONFLICTS 台账解释 → 该口径值是真实决策变量、按该方向继续；差集为空 → 该改读点不敏感、L5 公网投影形态不启用，并把「口径敏感度未证实」记入 §11（不否定本体存在性，不撤 W1–W3b）。下限：每臂 `ads_evaluated`（`decision_engine.py:278`，同返回体 :439 重复）> 0 且同一输入快照一致；不满足记「**G5 未跑**」，不触发 K2。
+- 语料：影子差集用本仓现有样本即可跑（`analyzed_ads=25`、样本 CSV 8 条数据）；它只代表本仓样本，不能外推生产工单差。要外推生产比例，才需 owner 提供 ≥120 广告-日导出（W4-b，带 §11 截止）；该导出不再是 G5 的前置条件。
+- [事实] 注意：`threshold_profile`（s104_playbook|s25_aligned）只在 `meta_preflight.py:298,307-308` 校验/消费，`run_daily_patrol`（`daily_patrol.py:95-110`）签名不含该参数；profile 轴不是本实验的变量。
 - 对照组卫生：检索质量实验一律用 `AD-Agent/tests/eval_questions.json`（42 题、41 题带 `expect_sources`，71 个引用全落 cards(48)/qa(23)、指向 graph 的为 0），**禁用** `tests/fixtures/eval_questions_28.json`（14 题 must_include 可由题面自满足、14 题为拒答探针，会假阳性证明图有用）。此实验只能证伪「图提升检索」，不能证实。
 
 **V7 产线可达率：生产端点图谱节点数 / 应有节点数。**
@@ -313,7 +318,7 @@ AD-Growth（public，消费方）                ← aigc.sagegogo.com/mcp（投
 | 文件 | 改动 | 阶段 | 备注 |
 |---|---|---|---|
 | `scripts/check_provenance_refs.py`（新建） | stdlib 只读；AST 解析 `PARAMETER_SCHEMA`（纯字面量 list，不 import 对方代码）。两级 lint：第一级 5 条 `C\d+` 引用 → `CONFLICTS.md` 目标存在性 + 指标名匹配（能抓 5 处已知错配）；第二级 38 条自由文本 → 按 25 种 distinct source 的前缀落映射表（`momcozy-internal-metrics` → `AD-Agent/docs/knowledge/ad-agent-qa/cards/fundamentals/momcozy-internal-metrics.md`、`meta-diagnosis-metrics` / `paid-media-strategy` / `ADR-00x` → `brain/skills/` 与 `AD-Growth/docs/adr/` 下的实际文件）。输出 `hit/dangling/mismatch/unresolved` 四清单并单列 `unresolved` 数；带 `--mutate-fixture` 自检 | W1 | 弃「值语义比对」理由见 §2 V2 |
-| `ad_growth/parameter_schema.py` | 加 1 个字段 `registry_ref`（43 行字符串，三类语法），并**补 `currency` / `attribution_window` / `cost_scope` 三字段**：值一律派生（`unit` 串如 `RMB`/`RMB/USD`、键名后缀 `_rmb`/`_usd`、CONFLICTS C19/C20 裁决文本、`meta_preflight.py:22` 的 `ADSET_RE` 两种窗口取值（7d1d／1dClick）），不可核对者填 `TODO-confirm`，**绝不手抄阈值**（43 键 × 3 ＝ 129 个值全派生；旧稿曾写 172＝43×4，与所列三字段不符）；CI 断言：凡 key 名含 roas／cac／cpa／acos／tacos／ltv 之一者（子串匹配，同 §6 信号 1 的限定词断言），三字段非空且属受控枚举。G4 字面判据（4 必填字段）在此显式申报偏差：等价能力 = `registry_ref` 反查 AD-Agent 侧 shape + 三字段的受控枚举，public 仓 0 数值 0 枚举 | W2/W3a | §1.3 的「字段建了、填充和校验是空的」前例由「派生填充 ＋ 该 CI 断言」封堵；口径注册表已有运行时消费者（`decision_engine.py:13` import `runtime_config`，同文件 `cfg[...]` 读取 31 处、`:104/:140/:208` 三处 `get_params()`），新字段的消费者条件已满足；单真相源边界：数值权威仍是 `PARAMETER_SCHEMA` ＋ runtime_config 热覆盖层，AD-Agent 侧只留指针与口径散文 |
+| `ad_growth/parameter_schema.py` | 加 1 个字段 `registry_ref`（43 行字符串，三类语法），并**补 `currency` / `attribution_window` / `cost_scope` 三字段**：值一律派生（`unit` 串如 `RMB`/`RMB/USD`、键名后缀 `_rmb`/`_usd`、CONFLICTS C19/C20 裁决文本、`meta_preflight.py:22` 的 `ADSET_RE` 两种窗口取值（7d1d／1dClick）），不可核对者填 `TODO-confirm`，**绝不手抄阈值**（43 键 × 3 ＝ 129 个值全派生；旧稿曾写 172＝43×4，与所列三字段不符）；CI 断言：凡 key 名含 roas／cac／cpa／acos／tacos／ltv 之一者（子串匹配，同 §6 信号 1 的限定词断言），三字段非空且属受控枚举。G4 字面判据（4 必填字段）在此显式申报偏差：等价能力 = `registry_ref` 反查 AD-Agent 侧 shape + 三字段的受控枚举，public 仓 0 数值 0 枚举 | W2/W3a | §1.3 的「字段建了、填充和校验是空的」前例由「派生填充 ＋ 该 CI 断言」封堵；已有消费者只读 43 键的值（`decision_engine.py:13` import `runtime_config`、`cfg[...]` 31 处读取），**不读**新增的 `registry_ref`/三字段；新字段的消费点在 W2/W3a 落地（下表 `runtime_config` 解析点行 + W1/W3a 改读点），落地前它们仍是无人读字段（前例见 §1.3 生命周期四字段 0 消费者）。单真相源边界：数值权威仍是 `PARAMETER_SCHEMA` ＋ runtime_config 热覆盖层，AD-Agent 侧只留指针与口径散文 |
 | `ad_growth/semantic_aliases.py`（新建） | market/channel/sku 各一份 `{canonical:[aliases]}` 表 + `normalize_market()/normalize_channel()/resolve_sku()`；未知值 `raise ValueError`；替换 `budget_constitution.py:21-45`、`brand_aff_service.py:20`、`brand_bidding_guard.py:37`、`category_live.py:27` 等约 9 处内联判断；删 `economics.py:72`、`budget_constitution.py:260`、`kb_bridge.py:303` 三处静默回落 | W3b | **风险**：UK 归一后不再落 EU 桶会改 VAT/合规话术，而 `daily_patrol.yml` cron `0 1 * * *`、`dry_run` 默认 false 真跑 → 验收用回归测试 + 单臂 dry_run 影子对比 |
 | `ad_growth/economics.py:88-91` + `budget_constitution.py:277-279` | TCPL 两公式改名分流 + 各加一条单测；`meta_preflight.py:216` 跟随改名 | W3a | 对头号价值线唯一的真作用 |
 | C15 派生声明 ↔ `caliber_exec_usd.ad_stop_loss_roas_2d` 实现一致性断言 | 只读断言，把「C15 声明派生、实现为绝对标量 0.70」记入 §2 V3 (b) `mismatch` 清单；不改 `decision_engine.py:286` | W3a | §1.4 止血线行；V3(b) 目标 0 改由 owner 裁决清零，不改决策运行时 |
@@ -361,7 +366,7 @@ AD-Growth（public，消费方）                ← aigc.sagegogo.com/mcp（投
 | W2 门禁接线 | CI provenance 断言 + mutate 自检 + 派生 diff；validate.py 四项；棘轮基线；graph_query 前缀/标签/props 渲染修复（§4.1） | AD-Agent 分支改 `ad:rule:eq-primary` 或重排 C 编号 → CI 红且点名 ad_growth key（**G3，一次实验定生死**）；变异用例：`context_for` 输出含 props 数值与 C1 裁决注记 | 引用闭合可证伪；本体词表层第一次在消费端「生效」（V2/V5 之外新增：props 可渲染、冲突边可优先）；不红即按 K1 回滚 L4 接线，W3a/W3b 续做 | 工程师 | ≈4.5d |
 | W3a 错值 + 派生收口（原 W3 前半） | TCPL 改名 + 单测；C15 一致性断言进棘轮（不改读取值）；1500.0 收口；MCP_STANDARD/README 派生 | grep 1500.0（非 tmp 非 tests）= 0；TCPL 断言可判定；止血线错值在 V3(b) `mismatch` 有明确数值；`python -m kb_ops --stats` + `git diff --exit-code` 绿 | V3 (a)(b)(c) 与 V5 互斥取值处数 3→1 | 工程师 | 2.0d |
 | W3b 别名归一（原 W3 后半，唯一触碰 01:00 生产巡检） | `semantic_aliases.py` + 9 处替换 + 3 处删回落 | 回归测试绿（含 UK→VAT 话术）+ 单臂 dry_run 影子对比 | V3 静默回落消失、§6 信号 4 扫描有落点；出事只 revert 这 9 处替换点，不回滚 W1/W2/W3a | 工程师 | 1.5d |
-| W4 G5 实验门（前置：owner 交 ≥120 广告-日导出；本仓现况 `meta_performance_ads=0`／`analyzed_ads=25`／样本 CSV 8 条数据，均 <120） | W4-a（无需外部语料）：用 `analyzed_ads` 25 条跑单臂 `dry_run` 影子基线，只出四清单与差集形状，不判 G5；W4-b：3-preset arms 各跑 `run_daily_patrol(dry_run=True)` + JSON 差集 | 工单差 ≥15% 且方向可被 CONFLICTS 解释 → 解锁 L5 公网投影；<15% 停止该形态（5%–15% 重跑并延长语料窗口，仍 <15% 停止）；语料未到位或下限不满足 → 记「G5 未跑」，不触发 K2 | L5 公网投影形态的判定，不是新功能，也不是本体存在性判定；不过按 K2 只撤该形态 | 工程师跑、owner 判读 | ≈1d + 语料等待（截止见 §11） |
+| W4 G5 影子校验（无需等外部语料） | 同一 preset、同一输入，旧硬编码 vs 注册表单点各跑一次 `run_daily_patrol(dry_run=True, json_summary_out=…)`，输出被改判 `ad_id` 对称差 + 占比；可选 W4-b 用 owner 的 ≥120 广告-日导出做外推对照 | 差集非空且方向可被 CONFLICTS 解释 → 继续；差集为空 → 停 L5 公网投影（K2）；每臂 `ads_evaluated` > 0 且同一输入快照一致，否则记「G5 未跑」 | L5 公网投影形态的判定，不是新功能，也不是本体存在性判定；不过按 K2 只撤该形态 | 工程师跑、owner 判读 | ≈1d（用现有 `analyzed_ads` 25 条 / 8 条 CSV 即可开跑） |
 | W5+ L5 生成物条件启用（生成物须 G3 过；公网投影另须 G5，见 §8 K2） | registry.json 生成器 + `--check` 逐字节 diff + platform_objects 表（带 asof） | 生成物 diff 非空即红；`registry_ref` 43/43 命中（或按 §7 起步切片的 22/22）；`hand_written_values == 0` 且口径限定词非空 | G3 过后的投影层；registry 形状与 lint 已在 W2/W3a 交付，不受本行开关影响 | 工程师 | 6–8d |
 
 W1 尾 业务签核（并行，不等 W1，不占序列位）：27 张 hold 卡 status 定级 + VALID_STATUS 收编决议；验收 27/27 卡有合法枚举值且 `kb_audit --strict` 全绿；owner 签核 + 0.3 ops，代码侧 0.4d 工程师已备好（0.4d 代码 + 等待）。
@@ -387,7 +392,7 @@ W1 尾 业务签核（并行，不等 W1，不占序列位）：27 张 hold 卡 
 2. `check_provenance_refs` 的 mismatch / unresolved 清单只减不增（棘轮，存量 5 处逐月清零）；**不写成硬失败**——新键接入必然带来新发现错配，正确动作是可见化。范围界定（显式取舍）：硬失败＝registry 形状断言（§4.2 三字段非空且 ∈ 受控枚举、信号 1 的 `hand_written_values == 0`）；本行四清单走棘轮——两者对象不同，不互相覆盖。
 3. 变异 fixture：`--mutate-fixture` 注入错配后 exit 1，否则门禁空转（防 `kb_audit` 无 `--strict` 恒 0 的先例复现）。起步工件已跑通此形态，见 §7；CI step 须断言变异前后调用的是同一真实脚本路径（§8.1 P5/K7），禁止 `sys.exit` fixture 替身。
 4. `validate.py` 四项存量违规数单调下降（基线 = W2 首跑模板数）；别名扫描：`normalize_*` 的 raise 覆盖全部替换点，新增 market/channel/sku 字面量未落 canonical∪aliases 即红，且这些调用点的异常处理器不得吞掉 `ValueError`（§8.1 P4）。扫描范围限定已知 9 处调用点 + 新写点 + 其异常处理器，不做 AST 全仓穷举（全仓数百处字面量绝大多数是展示标签/CSV 表头，穷举会退化成噪声白名单游戏）；副本漂移：tmp/outputs 下 4 份副本与 `ad_growth/` 同名文件行数 diff = 0。
-5. 自动下线线（**使用证据判据，不用提交 churn**）：`last_verified` 超期（易腐 platform_objects 30 天 / 长效 calibers 180 天）进 0.5h/周 清单；在用 ＝ 过去 90 天内本层 CI 断言至少红过一次，**或** `registry_ref` 命中数 ≥ 当前切片条目数的 50%；两者皆零 → L5 生成物下线，lint 与 W1–W3b 存量保留。提交占比（历史基线实测 AD-Agent `graph/schema` 5/127 ＝ 3.94%）只作观察指标，不作下线判据——把线设在历史值下沿，会让一条健康的门禁在无人改它的月份被判「无人使用」而自杀。
+5. 自动下线线（**消费侧使用证据**；三类伪信号都不算）：`last_verified` 超期（易腐 platform_objects 30 天 / 长效 calibers 180 天）进 0.5h/周 清单；**在用 ＝ 过去 90 天消费侧有真实消费痕迹**：`daily_patrol` 的 `json_summary_out` / `action_logs`（`storage.py:135-141`）中出现由 `registry_ref` 或三限定词驱动或输出的记录 ≥1 次，或消费端解析该字段的调用日志 ≥1 次（该输出字段在 W2/W3a 落地时写入，取数自消费端日志）→ 继续；两者皆无 → L5 生成物下线，lint 与 W1–W3b 存量保留。**不作使用证据的三类**：① CI 曾变红（告警不是消费；无人改的健康门禁不会红）；② `registry_ref` 命中数（写侧静态完成度，填完即 100%，测不到消费）；③ 提交占比（历史基线 5/127 ＝ 3.94%，只作观察指标）。
 6. 传播延迟：跨仓断言落 AD-Agent private 侧 CI，等价于「owner 下一次在 AD-Agent 提交时会知道」，不等价于「AD-Growth 会知道」；安静期延迟随 push 频率退化，已写入 §8 风险，不宣称修掉。
 
 **工时对账**：W2 按 W5 同口径 2 倍重估为 4d，另加 graph_query 渲染修复 0.5d＝4.5d；W1/W2/W3a/W3b 逐项分解（每项 0.2–0.5d）。
@@ -421,10 +426,10 @@ W1 以它为形状基线：`registry-items.md` 22 条（真实键名、45 处 `T
 
 **Kill criteria**
 - **K1（G3 失败）**：W2 变异测试不红（改 `ad:rule:eq-primary` / 重排 C 编号后 CI 仍绿）→ 判「**跨仓引用门禁未接通**」，只回滚 L4 的双仓断言与 L5 接线；W3a 错值收口与 W3b 别名归一降级为单仓 lint 继续执行。本体的存在性由 §1.2 已核实烧钱破损与 §1.2.1 复核补充、§2 V2–V5 判，不受 K1 影响。
-- **K2（G5 失败）**：工单差 <15%（5%–15% 重跑并延长语料窗口，仍 <15%）→ 只撤 L5 公网投影形态与「提升决策质量」措辞；「轻量本体」一名保留——本体内容在 schema 与 registry，不在 L5 生成物。语料未交付或 V6 下限不满足记「G5 未跑」，不触发本条。
+- **K2（G5 失败）**：W4 影子差集为空（或方向不可被 CONFLICTS 解释）→ 判该改读点不敏感，只撤 L5 公网投影形态与「提升决策质量」措辞；「轻量本体」一名保留——本体内容在 schema 与 registry，不在 L5 生成物。下限不满足（`ads_evaluated` ≤ 0 或输入快照不一致）记「G5 未跑」，不触发本条。
 - **K3**：首次 CI 出现悬空或指标名不匹配的 `registry_ref`（§2 V2 (a) 的 `check_provenance_refs.py` 清单）→ 立即把 L5 启用开关锁为 off，修复后须由 G3 变异复验才解锁；`registry_ref` 命中数低于切片条目数持续 2 周 → 停 L5（二次确认）。
 - **K4**：生成器出现 `hand_written_values > 0` 或有人直改 `registry.json` → 本层立即下线，不允许改回人写；判定不依赖重生成：每次 push 必跑 `registry --check` 与「生成物 vs 上次 commit」hash diff，非空即红并执行下线（见 P6），避免手改被下一次重生成擦掉后 K4 无痕可判。
-- **K5**：契约文件（`check_provenance_refs.py`、`semantic_aliases.py`、registry 生成物）在下一次 owner push 的 CI 中未被执行到，或 §6 信号 3 的 `--mutate-fixture` 任一 CI 漏跑 → 按 K1 假绿处理；90 天窗口内既无 CI 变红、`registry_ref` 命中又 < 当前切片条目数的 50% → 按 §6 信号 5 的使用证据判据下线 L5 生成物（lint 与 W1–W3b 存量保留）；提交占比 3.94% 只作观察指标。
+- **K5**：契约文件（`check_provenance_refs.py`、`semantic_aliases.py`、registry 生成物）在下一次 owner push 的 CI 中未被执行到，或 §6 信号 3 的 `--mutate-fixture` 任一 CI 漏跑 → 按 K1 假绿处理；90 天窗口内消费侧无真实消费痕迹（§6 信号 5 判据：无消费端日志、summary/action_logs 无相关记录）→ 下线 L5 生成物（lint 与 W1–W3b 存量保留）；CI 变红、`registry_ref` 命中数、提交占比都只作观察指标，不作下线依据。
 - **K6**：AD-Agent 本地 2 个未推送提交推上去后若改变 W1 验收基线 → 重测后修订 §4.1 对应条目；推送后 D1 (b) 的 Bot/Web 引用差集若不再可复现，重测完成前 W2 不得开工（§5 依赖顺序铁律），`b1a8a3a` 相关验收项不得标绿。
 - **K7（门禁假绿，K1 的防伪条款）**：G3 变异红来自 fixture 自建 `sys.exit` 替身、或 CI step 未调用 `check_provenance_refs.py` / `graph/tools/validate.py` 真实脚本 → 判 K1 假绿，立即停 W3b 之后全部动作并回滚 L4/L5，禁止以「变异已红」记录过关。机器检测：CI step 的脚本路径断言 + 被检脚本调用记录。
 
@@ -486,7 +491,7 @@ W1 以它为形状基线：`registry-items.md` 22 条（真实键名、45 处 `T
 - DuckDB `runtime_config` 表是否已覆盖默认值；`b1a8a3a` 推远端后 W1 验收 delta；`service.stats()` 的 88 与 cards/ 115 个 .md 的差额构成是否恰为 27 张 hold；6 值 status 分布（review 101 / rejected 12 / stable 5 / draft 3 / promoted 2）在何处复现；README「59 卡 / 313 QA」的计数方式；`dist/graph.json` 由谁何时重建；`raw/` 层 21MB / 95 条目中多少已蒸馏进卡片与图谱；`brain/skills` 6 个 SKILL.md 是否在别处有结构化副本被程序消费；`REVIEW.md`/`SOURCES.md`/`INDEX.md` 与 CONFLICTS 是否存在第四处口径重复登记。
 - `integration-example.diff` 两条 TODO-confirm：`Chunk.source` 改 C 编号是否破坏 42 题 `expect_sources`；`trigger_hub.py:371` 的 4.0 是否属 CEO 考核口径 4.0 还是外部诊断线 2.2–4.5x（C19 双口径）。
 - CONFLICTS C15 的「盈亏平衡×0.7」派生值业务正确性未复核（§1.4 止血线行的剩余缺口）；§4.2 一致性断言只保证代码与台账的偏差可见，不保证台账本身正确，0.70 是否改回 1.25 待 owner 裁决。
-- G5 实验所需 ≥120 广告-日真实导出由 owner 提供，**带截止**：owner 于 W4 起始 +10 个工作日未交付 → 本节记「G5 未跑」，W1–W3b 与本体外壳（registry 形状 + 单仓 lint + ADR）照常交付；G5 未跑前工单集合是否改变一律写「G5 未跑」，不作否定结论；两仓作者数与提交数已实测（127／94、同一作者，见 §6）；第三仓 21 份 SEMANTIC-CONTRACT 已实测，`SEMANTIC-CONTRACT-SCN-011.md` 自述「2026-11-24 评审通过」属实，但其条目数**三处互斥**＝自述 16 条／分节声明区间（第 1–4、5–8、12–16、25–29 句）合计 18 条／正文实数 17 条编号行（类7 少一条）——该仓自身即本文「自述数字腐坏」论断的第 4 个实例，本文只引用其「已否决 RDF/OWL」与契约份数，不引用其条目计数。
+- G5 影子差集可用本仓现有样本（`analyzed_ads` 25 条、CSV 8 条）直接跑；外推生产比例的可选导出（≥120 广告-日）由 owner 提供，**带截止**：owner 于 W4 起始 +10 个工作日未交付 → 本节记「外推未跑」，W1–W3b 与本体外壳（registry 形状 + 单仓 lint + ADR）照常交付；G5 未跑前工单集合是否改变一律写「G5 未跑」，不作否定结论；两仓作者数与提交数已实测（127／94、同一作者，见 §6）；第三仓 21 份 SEMANTIC-CONTRACT 已实测，`SEMANTIC-CONTRACT-SCN-011.md` 自述「2026-11-24 评审通过」属实，但其条目数**三处互斥**＝自述 16 条／分节声明区间（第 1–4、5–8、12–16、25–29 句）合计 18 条／正文实数 17 条编号行（类7 少一条）——该仓自身即本文「自述数字腐坏」论断的第 4 个实例，本文只引用其「已否决 RDF/OWL」与契约份数，不引用其条目计数。
 - 外部/网络类论断本次只沿用事实包，未联网复核，标 [待核实]：Fivetran `dbt_ad_reporting` 最新版本与 DuckDB 覆盖、unified.to Ads OpenAPI 3.0 的 `goal/status` 枚举与「ratio 形状」、Apache Ossie 0.1.1 许可、IAB Content Taxonomy 3.0、Morph-KGC 关系源列表、Re-SHACL 12 天 / rdflib 30s 数字、HICSS 47.9%、Meta/Google/TikTok/Amazon 官方 API 字段与归因窗口日期（平台对象粒度与归因窗口差异＝不建 AdSet/Creative 的外部理由，见 §3.1）、schema.org / GS1 GPC / Amazon browse nodes 类型细节。
 
 ---
