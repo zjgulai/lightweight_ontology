@@ -47,7 +47,7 @@ entities_and_crosswalks:
           path: "ad_growth/meta_preflight.py"
           locator_kind: "ast_assign"
           locator_expr: "CAMPAIGN_RE"
-          pinned_line: 19
+          pinned_line: 22
           binding_state: "verified_present"
 
     - id: "AdSet"
@@ -61,7 +61,7 @@ entities_and_crosswalks:
           path: "ad_growth/meta_preflight.py"
           locator_kind: "ast_assign"
           locator_expr: "ADSET_RE"
-          pinned_line: 22
+          pinned_line: 25
           binding_state: "verified_present"
 
     - id: "AdCreative"
@@ -76,7 +76,7 @@ entities_and_crosswalks:
           path: "ad_growth/meta_preflight.py"
           locator_kind: "ast_assign"
           locator_expr: "AD_RE"
-          pinned_line: 23
+          pinned_line: 26
           binding_state: "verified_present"
 
     - id: "AttributionOrder"
@@ -182,7 +182,7 @@ entities_and_crosswalks:
           path: "ad_growth/meta_preflight.py"
           locator_kind: "ast_assign"
           locator_expr: "POOL_TAGS"
-          pinned_line: 29
+          pinned_line: 32
           binding_state: "verified_present"
 
     - id: "cw_meta_budget_type"
@@ -198,7 +198,7 @@ entities_and_crosswalks:
           path: "ad_growth/meta_preflight.py"
           locator_kind: "ast_assign"
           locator_expr: "BUDGET_TYPES"
-          pinned_line: 32
+          pinned_line: 35
           binding_state: "verified_present"
 
     - id: "cw_meta_attr_window_token"
@@ -214,7 +214,7 @@ entities_and_crosswalks:
           path: "ad_growth/meta_preflight.py"
           locator_kind: "ast_assign"
           locator_expr: "ATTR_WINDOWS"
-          pinned_line: 35
+          pinned_line: 38
           binding_state: "verified_present"
 
     - id: "cw_meta_platform_purchases_vs_l0"
@@ -494,7 +494,7 @@ entities_and_crosswalks:
           path: "ad_growth/kb_bridge.py"
           locator_kind: "regex_anchor"
           locator_expr: "ad:KnowledgeAsset"
-          pinned_line: 446
+          pinned_line: 442
           binding_state: "verified_present"
 
     - id: "cw_ad_agent_card_stage_visibility"
@@ -1113,7 +1113,7 @@ calibers:
         path: "ad_growth/meta_preflight.py"
         locator_kind: "ast_func"
         locator_expr: "build_and_validate_meta_preflight"
-        pinned_line: 148
+        pinned_line: 151
         binding_state: "verified_present"
 
   # [22/27] G5 销售目标链接点击率（Link CTR）基准
@@ -1299,7 +1299,7 @@ policies:
         path: "ad_growth/trigger_hub.py"
         locator_kind: "ast_func"
         locator_expr: "synthesize_cross_domain_trigger_hub"
-        pinned_line: 27
+        pinned_line: 26
         binding_state: "verified_present"
 
   # [2/13] CEO ROAS 黄灯警戒策略（supplied_policy -> CONFLICTS#C19）
@@ -1630,7 +1630,7 @@ policies:
         path: "src/kb_bot/kb.py"
         locator_kind: "ast_func"
         locator_expr: "_load_card_sections"
-        pinned_line: 101
+        pinned_line: 142
         binding_state: "verified_present"
 
   # [13/13] 未知 SKU Fail-Closed 铁律（fact / exact_lock）
@@ -1663,7 +1663,7 @@ policies:
         path: "ad_growth/meta_preflight.py"
         locator_kind: "ast_func"
         locator_expr: "build_and_validate_meta_preflight"
-        pinned_line: 148
+        pinned_line: 151
         binding_state: "verified_present"
       - repo: "AD-Growth"
         path: "ad_growth/kb_bridge.py"
@@ -1725,7 +1725,7 @@ action_gates:
         path: "ad_growth/trigger_hub.py"
         locator_kind: "ast_func"
         locator_expr: "synthesize_cross_domain_trigger_hub"
-        pinned_line: 27
+        pinned_line: 26
         binding_state: "verified_present"
 
   # [2/4] Meta 投放预检与命名/规则编译门禁（阻断未知 SKU 回落与未签核 TCPL 越权）
@@ -1760,7 +1760,7 @@ action_gates:
         path: "ad_growth/meta_preflight.py"
         locator_kind: "ast_func"
         locator_expr: "build_and_validate_meta_preflight"
-        pinned_line: 148
+        pinned_line: 151
         binding_state: "verified_present"
       - repo: "AD-Growth"
         path: "ad_growth/mcp_core_ops_tools.py"
@@ -1841,7 +1841,7 @@ action_gates:
         path: "src/kb_bot/kb.py"
         locator_kind: "ast_func"
         locator_expr: "_load_card_sections"
-        pinned_line: 101
+        pinned_line: 142
         binding_state: "verified_present"
       - repo: "AD-Agent"
         path: "src/kb_bot/domain.py"
@@ -1867,9 +1867,9 @@ forbidden_bypasses:
     max_allowed_occurrences: 19
     debt_status: "tracked_debt"
 
-  # [2/5] AD-Growth trigger_hub.py 硬编码 platform_roas >= 4.0（实测 1 处：第 371 行）
+  # [2/5] AD-Growth trigger_hub.py 硬编码 platform_roas >= 4.0（Wave A1 热接线已清零至 0）
   - id: "bypass_trigger_hub_hardcoded_roas_4"
-    description: "AD-Growth/ad_growth/trigger_hub.py:371 绕过 runtime_config 与本体锁直接硬编码 platform_roas >= 4.0 旁路（接线后须清零至 0）"
+    description: "AD-Growth/ad_growth/trigger_hub.py 绕过 runtime_config 与本体锁直接硬编码 platform_roas >= 4.0 旁路（Wave A1 已收口清零，棘轮锁死 0）"
     repo: "AD-Growth"
     file_glob: "ad_growth/trigger_hub.py"
     pattern_kind: "regex"
@@ -1878,8 +1878,8 @@ forbidden_bypasses:
       - "tests/**"
       - "tmp/**"
       - ".venv/**"
-    max_allowed_occurrences: 1
-    debt_status: "tracked_debt"
+    max_allowed_occurrences: 0
+    debt_status: "clean"
 
   # [3/5] AD-Growth meta_preflight.py 直接调用 step1_real_tcpl 双公式旁路（实测 1 处：第 216 行）
   - id: "bypass_meta_preflight_step1_real_tcpl"
@@ -1895,9 +1895,9 @@ forbidden_bypasses:
     max_allowed_occurrences: 1
     debt_status: "tracked_debt"
 
-  # [4/5] AD-Growth meta_preflight.py 与 kb_bridge.py 未知 SKU 静默回落 "M9"/"M5" 旁路（实测精确基线：3 处）
+  # [4/5] AD-Growth meta_preflight.py 与 kb_bridge.py 未知 SKU 静默回落 "M9"/"M5" 旁路（Wave A1 Fail-Closed 已清零至 0）
   - id: "bypass_ad_growth_unknown_sku_fallback"
-    description: "AD-Growth 中 meta_preflight.py:194 与 kb_bridge.py:303,607 对未知/缺失 SKU 静默回落 \"M5\"/\"M9\" 旁路（实测 3 处；接线 Fail-Closed 后递减清零）"
+    description: "AD-Growth 中 meta_preflight.py 与 kb_bridge.py 对未知/缺失 SKU 静默回落 \"M5\"/\"M9\" 旁路（Wave A1 已升级 VIOLATION_UNKNOWN_SKU Fail-Closed，棘轮锁死 0）"
     repo: "AD-Growth"
     file_glob: "ad_growth/*.py"
     pattern_kind: "regex"
@@ -1906,19 +1906,19 @@ forbidden_bypasses:
       - "tests/**"
       - "tmp/**"
       - ".venv/**"
-    max_allowed_occurrences: 3
-    debt_status: "tracked_debt"
+    max_allowed_occurrences: 0
+    debt_status: "clean"
 
-  # [5/5] AD-Agent src/kb_bot/kb.py _load_card_sections 无状态过滤直接 rglob("*.md") 旁路（实测 1 处：第 106 行）
+  # [5/5] AD-Agent src/kb_bot/kb.py _load_card_sections 无状态过滤直接 rglob("*.md") 旁路（Wave A1 FILTERED 已清零至 0）
   - id: "bypass_ad_agent_kb_bot_unfiltered_rglob"
-    description: "AD-Agent/src/kb_bot/kb.py:106 _load_card_sections 未经 StagePolicy.visible_in 过滤直接 cards_dir.rglob(\"*.md\") 导致 27 张 hold_pending_signoff 卡混入飞书 Bot 索引"
+    description: "AD-Agent/src/kb_bot/kb.py _load_card_sections 未经 StagePolicy.visible_in 过滤直接 rglob(\"*.md\")/glob(\"**/*.md\") 旁路（Wave A1 已接入 FILTERED 隔离 27 张 hold 卡，棘轮锁死 0）"
     repo: "AD-Agent"
     file_glob: "src/kb_bot/kb.py"
     pattern_kind: "regex"
-    pattern: 'cards_dir\.rglob\("\*\.md"\)'
+    pattern: 'cards_dir\.(?:rglob\("\*\.md"\)|glob\("\*\*/\*\.md"\))(?!.*visible_in)'
     exclude_paths:
       - "tests/**"
       - "tmp/**"
       - ".venv/**"
-    max_allowed_occurrences: 1
-    debt_status: "tracked_debt"
+    max_allowed_occurrences: 0
+    debt_status: "clean"

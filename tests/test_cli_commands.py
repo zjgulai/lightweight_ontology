@@ -110,11 +110,31 @@ class TestCliCommands(unittest.TestCase):
 
         matrix_txt = (REPO_ROOT / "domains" / "PORTFOLIO_MATRIX.md").read_text(encoding="utf-8")
         projected = mod._normalize_portfolio_matrix_to_offline(matrix_txt)
-        self.assertIn("`— / 42`", projected)
+        self.assertIn("`— / 37`", projected)
 
-        tampered = matrix_txt.replace("`42 / 42`", "`41 / 42`", 1)
+        tampered = matrix_txt.replace("`37 / 37`", "`36 / 37`", 1)
         with self.assertRaises(mod.GateFailure):
             mod._normalize_portfolio_matrix_to_offline(tampered)
+
+        with tempfile.TemporaryDirectory(prefix="ontokit_parity_") as tmp:
+            fake_hub = Path(tmp)
+            for r_name, rel_pkg in (
+                ("AD-Growth", "ad_growth/ontokit_ad_attribution"),
+                ("AD-Agent", "src/ontokit_ad_attribution"),
+            ):
+                pkg_d = fake_hub / r_name / rel_pkg
+                pkg_d.mkdir(parents=True, exist_ok=True)
+                dist_d = REPO_ROOT / "domains" / "ad_performance_attribution" / "dist"
+                (pkg_d / "ontology.lock.json").write_bytes((dist_d / "ontology.lock.json").read_bytes())
+                (pkg_d / "contracts.py").write_bytes((dist_d / "contracts.py").read_bytes())
+
+            parity_msg = mod._verify_cross_repo_wiring_or_lock_parity(fake_hub, clean_env)
+            self.assertIn("tri-repo lockfile SHA-256 parity", parity_msg)
+
+            bad_lock = fake_hub / "AD-Growth" / "ad_growth/ontokit_ad_attribution/ontology.lock.json"
+            bad_lock.write_text(bad_lock.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            with self.assertRaises(mod.GateFailure):
+                mod._verify_cross_repo_wiring_or_lock_parity(fake_hub, clean_env)
 
 
 if __name__ == "__main__":

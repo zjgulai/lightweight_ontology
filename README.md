@@ -63,31 +63,31 @@ python3 -I domains/ad_performance_attribution/integration/shadow_replay.py --sag
 
 ### 3.1 四大业务域联邦治理总表（与 [`domains/PORTFOLIO_MATRIX.md`](domains/PORTFOLIO_MATRIX.md) 严格同步）
 
-- **全域汇总 `[事实]`**：**`4` 大联邦域** · **`173` 项受控语义资产**（`entities=22`, `crosswalks=45`, `calibers=43`, `policies=35`, `action_gates=13`, `forbidden_bypasses=15`）· **`16` 个 `ontology://` MCP URI 零冲突** · **跨域核心实体 `SKU`（主键 `sku_code`）4 域 100% 对齐** · **`42 / 42` 存量硬编码棘轮封顶** · **`24 / 24`（4 域 × 6 算子）变异 100% 捕获**。
+- **全域汇总 `[事实]`**：**`4` 大联邦域** · **`173` 项受控语义资产**（`entities=22`, `crosswalks=45`, `calibers=43`, `policies=35`, `action_gates=13`, `forbidden_bypasses=15`）· **`16` 个 `ontology://` MCP URI 零冲突** · **跨域核心实体 `SKU`（主键 `sku_code`）4 域 100% 对齐** · **`37 / 37` 存量硬编码棘轮封顶（Wave A1 已清零 3 类共 5 处高危旁路）** · **`24 / 24`（4 域 × 6 算子）变异 100% 捕获**。
 
 | Domain ID | 业务场景定位 | Entities / Crosswalks | Calibers / Policies / Gates | Epistemic (`fact` / `supplied`) | Governance (`enforced` / `shadow` / `hold`) | `TODO` Blockers | Bypass Debt (`actual/max`) | Mutation Caught | Bundle SHA-256 |
 |---|---|---|---|---|---|---|---|---|---|
-| [`ad_performance_attribution`](domains/ad_performance_attribution/) | 广告投放、预算宪法与双口径归因 *(MVP)* | 7 / 25 | 27 / 14 / 4 | 2 / 12 | 15 / 24 / 2 | 38 | `25/25` | `6/6` | `20bb69bf6f6a…` |
+| [`ad_performance_attribution`](domains/ad_performance_attribution/) | 广告投放、预算宪法与双口径归因 *(MVP)* | 7 / 25 | 27 / 14 / 4 | 2 / 12 | 15 / 24 / 2 | 38 | `20/20` | `6/6` | `09456b344436…` |
 | [`affiliate_brand_guard`](domains/affiliate_brand_guard/) | 多国联盟品牌词防劫持与白名单门禁 | 5 / 8 | 5 / 7 / 3 | 3 / 4 | 8 / 3 / 1 | 2 | `5/5` | `6/6` | `83380fa29a66…` |
 | [`compliance_sku_qualification`](domains/compliance_sku_qualification/) | 全球营销合规、医疗禁词与 SKU 参数锁 | 5 / 6 | 5 / 7 / 3 | 4 / 3 | 8 / 3 / 1 | 3 | `3/3` | `6/6` | `42bd648affac…` |
 | [`omnichannel_margin_inventory`](domains/omnichannel_margin_inventory/) | 全渠道税费剥离净贡献与库存水位切款 | 5 / 6 | 6 / 7 / 3 | 2 / 5 | 10 / 2 / 1 | 4 | `9/9` | `6/6` | `c5260c992c15…` |
-| **PORTFOLIO TOTAL (4 Domains)** | **跨境品牌出海全域语义联邦** | **22 / 45** | **43 / 35 / 13** | **11 / 24** | **41 / 32 / 5** | **47** | **`42 / 42`** | **`24 / 24`** | — |
+| **PORTFOLIO TOTAL (4 Domains)** | **跨境品牌出海全域语义联邦** | **22 / 45** | **43 / 35 / 13** | **11 / 24** | **41 / 32 / 5** | **47** | **`37 / 37`** | **`24 / 24`** | — |
 
 ### 3.2 `AD-Growth × AD-Agent` MVP 五处实盘破损收口与三项影子回放实证
 
 1. **五处已核实实盘破损纳管 `[事实]`**：
    - **TCPL 双公式相差 53.33%**：`economics.py`（`$67.50`）与 `budget_constitution.py`（`$103.50`）并存且 `CONFLICTS#C24` 待裁决，通过 `disambiguation_group` 双口径徽章与 `TODO-confirm` 晋升锁阻断未签核公式冒充唯一 `enforced` 真值；
    - **止血线派生差异与 5 处冲突台账错配**：`shopify_stop_loss_roas_2d`（`0.70` vs `C15` 派生 `1.25`）及 `parameter_schema.py` 5 处 `source_ref` 编号错指，由 `conflict_binding.expected_topic_keywords` 精确拦截；
-   - **`trigger_hub.py:371` 硬编码 `4.0` 与 `1500.0` 日预算散落 19 处**：统一锚定 `policy_ceo_roas_green_min` 并用 `forbidden_bypasses` 棘轮封顶（`19/19`，新增第 20 处即 CI 红灯）；
-   - **未知 SKU 静默回落 `"M9"` / `"M5"`（3 处）**：由 `policy_unknown_sku_fail_closed` 收口为确定性 `VIOLATION` 硬阻断；
-   - **飞书 Bot 泄漏 27 张 `hold_pending_signoff` 知识卡**：`AD-Agent/src/kb_bot/kb.py` 全量 `rglob("*.md")` 未过滤内部敏感待签核卡，由 `gate_feishu_bot_kb_retriever` 对齐 Web/MCP 可见性门禁。
+   - **`trigger_hub.py` 硬编码 `4.0`（已清零 `0/0`）与 `1500.0` 日预算散落 19 处**：前者已在 `feat/ontokit-hotwire-v1` 动态收口至 `policy_ceo_roas_green_min` 并将棘轮锁死为 `0`（`clean`）；后者以 `19/19` 封顶防新增；
+   - **未知 SKU 静默回落 `"M9"` / `"M5"`（3 处已清零 `0/0`）**：`meta_preflight.py` 与 `kb_bridge.py` 全部 3 处回落已在热接线分支升级为 `VIOLATION_UNKNOWN_SKU` Fail-Closed，棘轮锁死为 `0`（`clean`）；
+   - **飞书 Bot 泄漏 27 张 `hold_pending_signoff` 知识卡（已清零 `0/0`）**：`AD-Agent/src/kb_bot/kb.py` 已接入 `StagePolicy.visible_in`（`gate_feishu_bot_kb_retriever` `FILTERED` 契约）与 `kb_audit.py --strict` 零泄漏门禁，棘轮锁死为 `0`（`clean`）。
 2. **三项 100% 只读影子回放实证（[`shadow_replay.py`](domains/ad_performance_attribution/integration/shadow_replay.py)）`[事实]`**：
    - **Case A（飞书 Bot 阻塞卡隔离）**：扫描实盘 `115` 张卡片，旧逻辑入索引 `115` 张（泄漏 `27` 张），新门禁保留 `88` 张、隔离 `filtered_items=27` 张，输出 `gate_verdict=FILTERED`、`epistemic_verdict=entailed_under_supplied_policy`；
    - **Case B（M9 TCPL 双公式防越权）**：实盘提取 M9 参数复算 `$67.50` vs `$103.50`（差额 `+$36.00` / `+53.33%`），验证 `in_todo_confirm_blockers=True` 且 `enforced_single_truth_blocked=True`；
    - **Case C（未知 SKU Fail-Closed）**：输入 `UNKNOWN_SKU_X99`，拦截旧逻辑静默回落 `M9`/`M5`，输出 `gate_verdict=VIOLATION`、`epistemic_verdict=entailed_from_facts`、`error_code=VIOLATION_UNKNOWN_SKU_OR_UNSIGNED_TCPL`。
 3. **工程落地状态诚实边界**：
-   - **已完成 `[事实]`**：静态跨仓 AST/台账/棘轮探针、`24/24` 变异自证、只读影子契约回放及双仓热补丁（`ad_growth_wiring.diff` / `ad_agent_wiring.diff`）只读 `git apply --check` 预检通过，相邻双仓保持 100% 零文件修改；
-   - **待业务拍板合入**：跨仓热补丁合入生产容器、`CONFLICTS#C24` 唯一写库公式财务签核及 L4 线上 A/B 业务收益验证，须在维护窗口与业务签核后推进，严禁将离线影子回放冒充 L4 生产收益。
+   - **已完成 `[事实]`**：`AD-Growth` 与 `AD-Agent` 特性分支 `feat/ontokit-hotwire-v1` 已植入纯标准库自包含只读契约包 `ontokit_ad_attribution/`（满足生产独立 Docker 容器零跨目录依赖），3 项高危旁路（共 5 处）已彻底清零并锁死 `max_allowed_occurrences: 0`，双仓全量原生 `pytest` 零回归通过，且 `scripts/verify_all.py` Gate 7 实跑三仓 `bundle_sha256` 逐字节一致性验签通过；
+   - **待人工审阅合入与业务拍板**：`feat/ontokit-hotwire-v1` 特性分支合并上线、`CONFLICTS#C24` 唯一写库公式财务签核及 L4 线上 A/B 业务收益验证，仍须在人工审阅与维护窗口签核后推进。
 
 ---
 

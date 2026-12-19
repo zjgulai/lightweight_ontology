@@ -64,7 +64,7 @@
           "locator_expr": "_load_card_sections",
           "locator_kind": "ast_func",
           "path": "src/kb_bot/kb.py",
-          "pinned_line": 101,
+          "pinned_line": 142,
           "repo": "AD-Agent"
         },
         {
@@ -112,7 +112,7 @@
           "locator_expr": "build_and_validate_meta_preflight",
           "locator_kind": "ast_func",
           "path": "ad_growth/meta_preflight.py",
-          "pinned_line": 148,
+          "pinned_line": 151,
           "repo": "AD-Growth"
         },
         {
@@ -164,7 +164,7 @@
           "locator_expr": "synthesize_cross_domain_trigger_hub",
           "locator_kind": "ast_func",
           "path": "ad_growth/trigger_hub.py",
-          "pinned_line": 27,
+          "pinned_line": 26,
           "repo": "AD-Growth"
         }
       ],
@@ -203,7 +203,7 @@
     }
   },
   "asof": "2026-12-19",
-  "bundle_sha256": "20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f",
+  "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
   "calibers": {
     "amazon_min_margin_pct": {
       "bindings": [
@@ -902,7 +902,7 @@
           "locator_expr": "build_and_validate_meta_preflight",
           "locator_kind": "ast_func",
           "path": "ad_growth/meta_preflight.py",
-          "pinned_line": 148,
+          "pinned_line": 151,
           "repo": "AD-Growth"
         }
       ],
@@ -1127,7 +1127,7 @@
             "locator_expr": "ad:KnowledgeAsset",
             "locator_kind": "regex_anchor",
             "path": "ad_growth/kb_bridge.py",
-            "pinned_line": 446,
+            "pinned_line": 442,
             "repo": "AD-Growth"
           }
         ],
@@ -1352,7 +1352,7 @@
             "locator_expr": "ATTR_WINDOWS",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 35,
+            "pinned_line": 38,
             "repo": "AD-Growth"
           }
         ],
@@ -1372,7 +1372,7 @@
             "locator_expr": "BUDGET_TYPES",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 32,
+            "pinned_line": 35,
             "repo": "AD-Growth"
           }
         ],
@@ -1431,7 +1431,7 @@
             "locator_expr": "POOL_TAGS",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 29,
+            "pinned_line": 32,
             "repo": "AD-Growth"
           }
         ],
@@ -1591,7 +1591,7 @@
             "locator_expr": "CAMPAIGN_RE",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 19,
+            "pinned_line": 22,
             "repo": "AD-Growth"
           }
         ],
@@ -1611,7 +1611,7 @@
             "locator_expr": "AD_RE",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 23,
+            "pinned_line": 26,
             "repo": "AD-Growth"
           }
         ],
@@ -1631,7 +1631,7 @@
             "locator_expr": "ADSET_RE",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 22,
+            "pinned_line": 25,
             "repo": "AD-Growth"
           }
         ],
@@ -1732,8 +1732,8 @@
   },
   "forbidden_bypasses": {
     "bypass_ad_agent_kb_bot_unfiltered_rglob": {
-      "debt_status": "tracked_debt",
-      "description": "AD-Agent/src/kb_bot/kb.py:106 _load_card_sections 未经 StagePolicy.visible_in 过滤直接 cards_dir.rglob(\"*.md\") 导致 27 张 hold_pending_signoff 卡混入飞书 Bot 索引",
+      "debt_status": "clean",
+      "description": "AD-Agent/src/kb_bot/kb.py _load_card_sections 未经 StagePolicy.visible_in 过滤直接 rglob(\"*.md\")/glob(\"**/*.md\") 旁路（Wave A1 已接入 FILTERED 隔离 27 张 hold 卡，棘轮锁死 0）",
       "exclude_paths": [
         "tests/**",
         "tmp/**",
@@ -1741,8 +1741,8 @@
       ],
       "file_glob": "src/kb_bot/kb.py",
       "id": "bypass_ad_agent_kb_bot_unfiltered_rglob",
-      "max_allowed_occurrences": 1,
-      "pattern": "cards_dir\\.rglob\\(\"\\*\\.md\"\\)",
+      "max_allowed_occurrences": 0,
+      "pattern": "cards_dir\\.(?:rglob\\(\"\\*\\.md\"\\)|glob\\(\"\\*\\*/\\*\\.md\"\\))(?!.*visible_in)",
       "pattern_kind": "regex",
       "repo": "AD-Agent"
     },
@@ -1764,8 +1764,8 @@
       "repo": "AD-Growth"
     },
     "bypass_ad_growth_unknown_sku_fallback": {
-      "debt_status": "tracked_debt",
-      "description": "AD-Growth 中 meta_preflight.py:194 与 kb_bridge.py:303,607 对未知/缺失 SKU 静默回落 \"M5\"/\"M9\" 旁路（实测 3 处；接线 Fail-Closed 后递减清零）",
+      "debt_status": "clean",
+      "description": "AD-Growth 中 meta_preflight.py 与 kb_bridge.py 对未知/缺失 SKU 静默回落 \"M5\"/\"M9\" 旁路（Wave A1 已升级 VIOLATION_UNKNOWN_SKU Fail-Closed，棘轮锁死 0）",
       "exclude_paths": [
         "tests/**",
         "tmp/**",
@@ -1773,7 +1773,7 @@
       ],
       "file_glob": "ad_growth/*.py",
       "id": "bypass_ad_growth_unknown_sku_fallback",
-      "max_allowed_occurrences": 3,
+      "max_allowed_occurrences": 0,
       "pattern": "(_slug_token\\(sku_code,\\s*\"M[59]\"|if\\s+hits\\s+else\\s*\"M[59]\"|compliance_sku_code\\s+or\\s*\"M[59]\")",
       "pattern_kind": "regex",
       "repo": "AD-Growth"
@@ -1794,8 +1794,8 @@
       "repo": "AD-Growth"
     },
     "bypass_trigger_hub_hardcoded_roas_4": {
-      "debt_status": "tracked_debt",
-      "description": "AD-Growth/ad_growth/trigger_hub.py:371 绕过 runtime_config 与本体锁直接硬编码 platform_roas >= 4.0 旁路（接线后须清零至 0）",
+      "debt_status": "clean",
+      "description": "AD-Growth/ad_growth/trigger_hub.py 绕过 runtime_config 与本体锁直接硬编码 platform_roas >= 4.0 旁路（Wave A1 已收口清零，棘轮锁死 0）",
       "exclude_paths": [
         "tests/**",
         "tmp/**",
@@ -1803,16 +1803,16 @@
       ],
       "file_glob": "ad_growth/trigger_hub.py",
       "id": "bypass_trigger_hub_hardcoded_roas_4",
-      "max_allowed_occurrences": 1,
+      "max_allowed_occurrences": 0,
       "pattern": "platform_roas\\s*>=\\s*4\\.0",
       "pattern_kind": "regex",
       "repo": "AD-Growth"
     }
   },
   "item_sha256": {
-    "AdCampaign": "041e88b832fcf5c9ba708f5567ad6a0e42a1162e815d2ab76351accd0817b376",
-    "AdCreative": "d1dbde10882248fb2d246a6e553f39cc7adee36948beed85aa089d3c486ddf28",
-    "AdSet": "3be7a4ff048ed9e379a0d6fb72f251a1e05abb24d2d18227e45a2099633870e1",
+    "AdCampaign": "dfd0bfeb3dbcd0769144d6ada24d56c2139317e6a44fd96712c9f0efac023d99",
+    "AdCreative": "03e5801eb593d4d5a889fabbb4f2696907afa015d2e350811dc9c465a2139029",
+    "AdSet": "e0a683b92e8ce7c1d9ef2a80a0867fe770c733f79aebb378f052a9328548222a",
     "AttributionOrder": "585075afc9ab2337893bfbc7105509caef1f6e87bf6389689f2da1e4670c6b0d",
     "ConflictRecord": "369a492e7ecdb6d17bfed98084bb68cc7ef7cf275b0ea4ae1d77697b4eaa1525",
     "KnowledgeCard": "be2c30144b1de52c4388d3202587d7504aec25df56aee40caf4828a113c71507",
@@ -1820,11 +1820,11 @@
     "amazon_min_margin_pct": "5f6de977110b95e78003fbf56d086a4efeaa4f414ef773a1c3d183adaadc6a05",
     "amazon_stop_loss_roas_2d": "cd06817e47d9fb635b3a2d30bd4c48312320ad2bc2189da9e168b981fa8b355e",
     "amazon_target_roas": "3d9f96d14083c1e45ef7a47eceed6d882d4ebc598b389c7da463cffc418193b0",
-    "bypass_ad_agent_kb_bot_unfiltered_rglob": "5104bcbf58b471307563292b52d10178416906fd288a2cbe27201a06ead84eeb",
+    "bypass_ad_agent_kb_bot_unfiltered_rglob": "895d59f1b95dbb30b7f64eeec7cb61489732ffac0e4d0557cc1e548285fab1d4",
     "bypass_ad_growth_daily_budget_1500": "b75a5e8048a2c6dd47ad6005fd622230426424aa7d7d20274805c2759b0b2405",
-    "bypass_ad_growth_unknown_sku_fallback": "34de0b1cef14575477cec8bef7dce73dd7e46b6f8b1a2e3b090563d8a8983445",
+    "bypass_ad_growth_unknown_sku_fallback": "a60cc1f501a36f61cfc60fdc3b13dda23d344a6f86cca83dd967fcceca3f56db",
     "bypass_meta_preflight_step1_real_tcpl": "c279c65d3799af15f481f188ea3cd4397b136235bd6c0ba844ba6b018667ca98",
-    "bypass_trigger_hub_hardcoded_roas_4": "b923b7788016d712efc1dbb7ac1be0a3b84417714cb7490759f7f6e966a4cd88",
+    "bypass_trigger_hub_hardcoded_roas_4": "32c089b5e992cf847d7c86f07d6dffd8fdc804a842bf98a1b506914003c94ee3",
     "ceo_cac_ceiling_rmb": "e2de8f7411d74885dd0e890c30189cb54deacb115c98fd39645e57f4cbaf6143",
     "ceo_ltv_cac_min_ratio": "e9181fb64bb5a805f4a91114e0167d3e8a6c8c7eaef1799524f97a74930c10ce",
     "ceo_ltv_min_rmb": "74b56e785d1f0b222f50ea991f034d709c8521ea5c673b5ab1ebbafd5b7220e9",
@@ -1832,7 +1832,7 @@
     "ceo_roas_yellow_min": "0a0ec3eb43e45fecc8fcf4f9f01c9c2ed04e64b458cef6ce56cc8e917631b053",
     "cw_ad_agent_card_stage_visibility": "530ca138fc782316febfe277a1daba4d7ac27285dec7812604fab54ea00a2395",
     "cw_ad_agent_conflict_pointer": "f1adc61649d1a696b5068235642e96ea126c0284f9d01380eeb9f404d6a2213c",
-    "cw_ad_agent_graph_jsonld_id": "97ca1e7bef6a4efa8dfce937fe9c3c112c7eac7eeb1fba951c96c294dfd76c50",
+    "cw_ad_agent_graph_jsonld_id": "731b08435981b030e63caa93c3a5ce0349c4dc5455f71946e9ae414fce3abd27",
     "cw_amazon_7d_14d_sales_fold": "705f03361f02e0c818eb9df833e09009d00e4cec60373d266942c8329aadbd61",
     "cw_amazon_acos_inverse_roas": "e349b5c7bff9479a90044de10eb41c315b28be9470d27a9306a4061429abd30a",
     "cw_amazon_ad_group_name": "3cac6bc94eaa475bf6c6e3d23c4e7fa2dd72a2711db3c7a26036febc6857651b",
@@ -1843,11 +1843,11 @@
     "cw_google_pmax_unmapped": "4167095b1a6b95a45a9b273889a4f6dfa8a1ed44dd9290b4ca999092ccf7ef7d",
     "cw_meta_ad_id": "2ace4ae7730eaaa83e9b05167e4596edcd0f96b9b5382002b08830c7eb2624e2",
     "cw_meta_adset_name": "a3d960e42604b1e175d9c6abe0458a3dbdd2d218741b97121b14f9df2669ba26",
-    "cw_meta_attr_window_token": "4e3e826758de10c1600be459c70f9fb1e302c3332cbe42b60ca3cf912c6706bc",
-    "cw_meta_budget_type": "163765bb6320cc3ab92541f4cdead6e66b12fa3786978606482a3240206d451b",
+    "cw_meta_attr_window_token": "8e61bd0c864b998655e3cbc69983fd61f76d071f287e3c268bc2350f5aa09c36",
+    "cw_meta_budget_type": "6741f052ed349be52280b911070d11ec9f21e7bcc84ed242e3848f4e4c00f893",
     "cw_meta_campaign_name": "482451af31bcb97ea1d11aa11fdf8e14dfc4a5026990a5ab3d6be08a052aa696",
     "cw_meta_platform_purchases_vs_l0": "eadeefb686999441a43e18ff89e5833758212fbbe2d77c7475bda4206159b9f0",
-    "cw_meta_pool_tag": "62536777c487304d3b444b03f0a57c073b7fd98dc031a2a669aa09022a3c6666",
+    "cw_meta_pool_tag": "a1ab6b75bdeae39f5d6c722b810cf2cbf19a384000bc177e081bca8ae0014477",
     "cw_shopify_dtc_channel_key": "2e124dd8136e20a3020dc308da6dc48362d6ff87a9c6ac2d4b8c93f03df0de92",
     "cw_shopify_l0_net_order": "c6c5b75248dbe30a630823a85fc831a4ee9032d7d4a0e4165c1920c6932b1ee1",
     "cw_shopify_utm_paid_referrer": "b73aba3fb5a2907e90f8f877a00cf84974da989583788209d4226b8036b566ca",
@@ -1860,24 +1860,24 @@
     "g6_atc_rate_min_pct": "baeef4ed06238e2ba8cb5223a0f7c18632bd747be7d890b211dd323636059daf",
     "g6_lpv_rate_min_pct": "4d9c45b3c6ff1fffba7fdc9b5ad39efe0487ee449cd83d9251be193b8e4bb0b9",
     "gate_data_hub_budget_breaker": "d465bb5cb92abb910cd998d9b5aafd14f03888dc2e21a4b39039a1cd37cc113d",
-    "gate_feishu_bot_kb_retriever": "e867fef5ef2b373ef41a94c837045ecde262bc44def05309adc4f052df2d8c82",
-    "gate_meta_preflight_campaign_guard": "5b3477291475f74372e36021e3f5121884345f5e9bd71a30f2873e73be081337",
-    "gate_trigger_hub_roas_check": "e6497f7c835ba27dbb2dc91e020bc9132617615df874143d09d2e1ee2815ceaf",
+    "gate_feishu_bot_kb_retriever": "2926dc3a18abe61f1df3b28c2d863eb248ce09f2a7110c03f26895abad496d5f",
+    "gate_meta_preflight_campaign_guard": "1ad4a749418a8c55f9075f9426ad17295d0be1bf841a8f80dddf7632a95fe3f5",
+    "gate_trigger_hub_roas_check": "0916613012062bb5ef199de6bf07629d04a32cd034004a2eafb699a6089b5919",
     "gtm_overhead_ratio": "2223d2c4a1c2e814e663266b1a54361284a68c18ea0c113f013e85a79e947548",
     "l0_purchase_eq_halt_min": "ff6e536a25f0e8bbe0f283cb5e3158c177b231a52333157deb539c6f6ad64186",
     "policy_aggregate_roas_ratio_of_sums": "d301e06e466ec8c2b0c9e3d73765c874e91863e78edbdd7aebb68c2489e7040c",
     "policy_ceo_cac_ceiling_rmb": "26e8742ae8c1978978d692b3772edefa5cabf9415df545c89a07b76e2a06ea6f",
-    "policy_ceo_roas_green_min": "815a3d344cb38fcee963cab67b2f1350578eee04127a8fa52e6033097989bd59",
+    "policy_ceo_roas_green_min": "ed1ee608a1a87f165424b7fb7f113fb49cb377f64ee1e7be047b3afbd9227850",
     "policy_ceo_roas_yellow_min": "7b9c31187bc46e4f4955029479118740f3ec9c4671d0b72d60bea8ea60e92cc2",
     "policy_data_hub_daily_cap": "d599b945800636ae7fbf784131b8c3f190dc1801bf71b0629fa1564a8fa26b42",
     "policy_data_hub_monthly_cap_v6": "e75fa0f633d08cde9a7d28406d57015ab3c5caf0277cc23fb1ac8ad4beed32e5",
     "policy_data_hub_per_run_cap": "65fb4cfcf86b766f5154524f3059f7cc8049c075f2917f8c4ea03c0a498056a9",
     "policy_g5_link_ctr_min": "7f7fe8d55f35f53d3e72f3494b6a7a0a103040da64de0adf6aa8896e88bbfa6b",
-    "policy_kb_hold_card_isolation": "e640f8955226800eae5b0573531313a1381ba3a2d9b04cd21c5e416aff082529",
+    "policy_kb_hold_card_isolation": "ce372419395b4f1409fe5667b75de2ae556718f926318faa0d59bc841e30c047",
     "policy_p0_2d_roas_stoploss": "afaa9da598a0f91a8869594d44a7ce48d8ff13919eb95a28b06e949796e9cbe6",
     "policy_safe_5d_scale_step_pct": "59205c0ee142753a5293cc6014c520a9c897941e1f87c168648694595a02a9d7",
     "policy_tcpl_c24_formula_signoff": "2a30556bcb25d0faea521a6a4b6cecaebf162486eeaa04d46919efa0f85bcc5d",
-    "policy_unknown_sku_fail_closed": "d9c0bb96b6d759c5039a503f54099e0c04f65ff835cc9bc069698be24b8ad93a",
+    "policy_unknown_sku_fail_closed": "48ce2046acccee2f20a57c2be0f25a3d066b142502ff13795fc95db7119a572d",
     "policy_usd_to_rmb_fx_settlement": "9238cdf434a230f30ecef0dcbdb3a7d1ee498538af46d193125602bbfa05bbe6",
     "sgcs_offsite_roas_unverified": "71c41badeb9c6e60a57530afa30278eedb5cc49ee6f9d48f33856ca414f378ac",
     "sgcs_roas_rmb_media_only": "e5eba7cc1a839b92c7e3b4dce4928d599285df0aaae1d1e8e7039bae86649ef6",
@@ -1886,7 +1886,7 @@
     "shopify_stop_loss_roas_2d": "d977d871839cededf96d6e3ad4b84345aafb224ec212a99eeea74e009d590750",
     "shopify_target_roas": "69067a08065d8116b177eca3e8b51fdca4bf11cc046b0a3cba766b0bbd33cc3d",
     "tcpl_anchor_usd": "d2a0687fcdd4f8c56b538790bd18d3c48de159575d8838387e31540348ecba22",
-    "tcpl_constitution_step1_real_usd": "b069f9b1705f61230932b1849c03095edb74d3745b2d9e744e8dc66764e2c815",
+    "tcpl_constitution_step1_real_usd": "08096da46e015a7a56dfd317401494c2aaf671280526bf5f237d4cd88f330a50",
     "tcpl_economics_target_roas_usd": "4ad97bb149b510c20c000cfe943413ac97aafee3f9297c29590dcf4e46182f43",
     "tiktok_min_margin_pct": "4ffc1a8f9d566f7d2481f17c99a1a08fcf762278271e138a970498f0a00a1cc2",
     "tiktok_stop_loss_roas_2d": "9d23afac1dd57d34762fbd9eac22efb7583f8a0bf00a0cc5ca2a687e06805277",
@@ -2042,7 +2042,7 @@
           "locator_expr": "synthesize_cross_domain_trigger_hub",
           "locator_kind": "ast_func",
           "path": "ad_growth/trigger_hub.py",
-          "pinned_line": 27,
+          "pinned_line": 26,
           "repo": "AD-Growth"
         }
       ],
@@ -2269,7 +2269,7 @@
           "locator_expr": "_load_card_sections",
           "locator_kind": "ast_func",
           "path": "src/kb_bot/kb.py",
-          "pinned_line": 101,
+          "pinned_line": 142,
           "repo": "AD-Agent"
         }
       ],
@@ -2465,7 +2465,7 @@
           "locator_expr": "build_and_validate_meta_preflight",
           "locator_kind": "ast_func",
           "path": "ad_growth/meta_preflight.py",
-          "pinned_line": 148,
+          "pinned_line": 151,
           "repo": "AD-Growth"
         },
         {
@@ -2542,7 +2542,7 @@
     }
   },
   "qualifier_profile": "ad_performance_attribution",
-  "source_domain_sha256": "d5518158b1cc23c5a0993dfe6b17e9524c03ec4cc69cb8fbeffe3c406044cf94",
+  "source_domain_sha256": "fd82b5d4a197e6764dc99c7b096efc4b367116c4289e1b8f2581f2bd7a74eaeb",
   "todo_confirm_blockers": [
     {
       "field": "qualifiers.tax_included",

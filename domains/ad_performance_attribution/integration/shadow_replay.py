@@ -273,6 +273,35 @@ def _replay_unknown_sku_fail_closed(
     }
 
 
+def _check_embedded_bundle_parity(ad_growth_dir: Path, ad_agent_dir: Path) -> dict[str, Any]:
+    dist_lock_bytes = LOCK_JSON.read_bytes()
+    dist_contracts_bytes = CONTRACTS_PY.read_bytes()
+    canonical_sha = json.loads(dist_lock_bytes.decode("utf-8"))["bundle_sha256"]
+    repos: dict[str, Any] = {}
+    for repo_label, pkg_dir in (
+        ("AD-Growth", ad_growth_dir / "ad_growth/ontokit_ad_attribution"),
+        ("AD-Agent", ad_agent_dir / "src/ontokit_ad_attribution"),
+    ):
+        emb_lock = pkg_dir / "ontology.lock.json"
+        emb_contracts = pkg_dir / "contracts.py"
+        if not emb_lock.is_file():
+            repos[repo_label] = {"embedded": False, "mode": "unwired_baseline"}
+            continue
+        emb_lock_bytes = emb_lock.read_bytes()
+        emb_sha = json.loads(emb_lock_bytes.decode("utf-8")).get("bundle_sha256")
+        lock_equal = emb_lock_bytes == dist_lock_bytes and emb_sha == canonical_sha
+        contracts_equal = emb_contracts.is_file() and emb_contracts.read_bytes() == dist_contracts_bytes
+        assert lock_equal, f"{repo_label} embedded ontology.lock.json mismatch ({emb_sha} != {canonical_sha})"
+        assert contracts_equal, f"{repo_label} embedded contracts.py byte mismatch"
+        repos[repo_label] = {
+            "embedded": True,
+            "bundle_sha256": emb_sha,
+            "lock_byte_identical": lock_equal,
+            "contracts_byte_identical": contracts_equal,
+        }
+    return {"canonical_bundle_sha256": canonical_sha, "repos": repos}
+
+
 def run_shadow_replay(sage_hub: Path | str) -> dict[str, Any]:
     hub = Path(sage_hub).resolve()
     ad_growth_dir = hub / "AD-Growth"
@@ -286,12 +315,14 @@ def run_shadow_replay(sage_hub: Path | str) -> dict[str, Any]:
     case_a = _replay_feishu_bot_hold_isolation(contracts_mod, lock, ad_agent_dir)
     case_b = _replay_tcpl_dual_formula_guard(contracts_mod, lock, ad_growth_dir)
     case_c = _replay_unknown_sku_fail_closed(contracts_mod, lock, ad_growth_dir)
+    parity = _check_embedded_bundle_parity(ad_growth_dir, ad_agent_dir)
 
     return {
         "status": "PASS",
         "domain_id": lock["domain_id"],
         "bundle_sha256": lock["bundle_sha256"],
         "read_only_guarantee": True,
+        "embedded_hotwire_parity": parity,
         "case_a_feishu_bot_hold_isolation": case_a,
         "case_b_tcpl_dual_formula_guard": case_b,
         "case_c_unknown_sku_fail_closed": case_c,

@@ -14,10 +14,10 @@
 ## Affected Code Bindings
 - `AD-Agent/docs/knowledge/ad-agent-qa/CONFLICTS.md:41 (markdown_table_row=CONFLICTS#C19)`
 - `AD-Agent/src/kb_bot/domain.py:41 (ast_func=StagePolicy.visible_in)`
-- `AD-Agent/src/kb_bot/kb.py:101 (ast_func=_load_card_sections)`
+- `AD-Agent/src/kb_bot/kb.py:142 (ast_func=_load_card_sections)`
 - `AD-Growth/ad_growth/economics.py:45 (ast_func=compute_aggregate_roas)`
 - `AD-Growth/ad_growth/parameter_schema.py:39 (ast_dict_key=PARAMETER_SCHEMA[key=ceo_roas_green_min])`
-- `AD-Growth/ad_growth/trigger_hub.py:27 (ast_func=synthesize_cross_domain_trigger_hub)`
+- `AD-Growth/ad_growth/trigger_hub.py:26 (ast_func=synthesize_cross_domain_trigger_hub)`
 
 ---
 
@@ -37,7 +37,7 @@
 - `AD-Growth/ad_growth/economics.py:65 (ast_func=evaluate_sku_economics_gate)`
 - `AD-Growth/ad_growth/kb_bridge.py:295 (ast_func=_counter_sku_code)`
 - `AD-Growth/ad_growth/mcp_core_ops_tools.py:65 (ast_func=register_core_ops_tools)`
-- `AD-Growth/ad_growth/meta_preflight.py:148 (ast_func=build_and_validate_meta_preflight)`
+- `AD-Growth/ad_growth/meta_preflight.py:151 (ast_func=build_and_validate_meta_preflight)`
 - `AD-Growth/ad_growth/runtime_config.py:27 (ast_dict_key=DEFAULT_SKU_PROFILES["M9"])`
 
 ---
@@ -54,7 +54,7 @@
 
 ## Affected Code Bindings
 - `AD-Agent/src/kb_bot/domain.py:41 (ast_func=StagePolicy.visible_in)`
-- `AD-Agent/src/kb_bot/kb.py:101 (ast_func=_load_card_sections)`
+- `AD-Agent/src/kb_bot/kb.py:142 (ast_func=_load_card_sections)`
 - `AD-Agent/src/kb_ops/web/service.py:67 (ast_func=list_cards)`
 
 ---

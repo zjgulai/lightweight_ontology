@@ -342,6 +342,60 @@ def _gate_6_privacy_path_sanitization() -> str:
     return f"0 machine-local path leaks across {len(files)} governed files"
 
 
+def _verify_cross_repo_wiring_or_lock_parity(sage_hub: Path, env: dict[str, str]) -> str:
+    """Verify embedded container lockfile parity when hot-wired, or git apply --check on unwired baseline."""
+    dist_dir = REPO_ROOT / "domains" / "ad_performance_attribution" / "dist"
+    integration_dir = REPO_ROOT / "domains" / "ad_performance_attribution" / "integration"
+    dist_lock_bytes = (dist_dir / "ontology.lock.json").read_bytes()
+    dist_contracts_bytes = (dist_dir / "contracts.py").read_bytes()
+    canonical_sha = json.loads(dist_lock_bytes.decode("utf-8"))["bundle_sha256"]
+
+    targets = (
+        ("AD-Growth", Path("ad_growth/ontokit_ad_attribution"), "ad_growth_wiring.diff"),
+        ("AD-Agent", Path("src/ontokit_ad_attribution"), "ad_agent_wiring.diff"),
+    )
+    parity_verified: list[str] = []
+    patch_checked: list[str] = []
+
+    for repo_name, embedded_rel, diff_name in targets:
+        repo_root = sage_hub / repo_name
+        embedded_dir = repo_root / embedded_rel
+        embedded_lock = embedded_dir / "ontology.lock.json"
+        embedded_contracts = embedded_dir / "contracts.py"
+        if embedded_lock.is_file():
+            if not embedded_contracts.is_file():
+                raise GateFailure(f"{repo_name} embedded ontology.lock.json exists without contracts.py at {embedded_rel}")
+            emb_lock_bytes = embedded_lock.read_bytes()
+            emb_sha = json.loads(emb_lock_bytes.decode("utf-8")).get("bundle_sha256")
+            if emb_sha != canonical_sha or emb_lock_bytes != dist_lock_bytes:
+                raise GateFailure(
+                    f"CROSS-REPO LOCKFILE SHA-256 PARITY MISMATCH in {repo_name}/{embedded_rel.as_posix()}/ontology.lock.json: "
+                    f"embedded={emb_sha} vs canonical={canonical_sha}"
+                )
+            if embedded_contracts.read_bytes() != dist_contracts_bytes:
+                raise GateFailure(
+                    f"CROSS-REPO CONTRACTS PARITY MISMATCH in {repo_name}/{embedded_rel.as_posix()}/contracts.py"
+                )
+            parity_verified.append(repo_name)
+        else:
+            proc_patch = _run_cmd(
+                ["git", "-C", str(repo_root), "apply", "--check", str(integration_dir / diff_name)],
+                env=env,
+            )
+            if proc_patch.returncode != 0:
+                raise GateFailure(f"{diff_name} failed git apply --check:\n{proc_patch.stdout}{proc_patch.stderr}")
+            patch_checked.append(repo_name)
+
+    parts: list[str] = []
+    if parity_verified:
+        parts.append(
+            f"tri-repo lockfile SHA-256 parity ({','.join(parity_verified)}=={canonical_sha[:12]}...)"
+        )
+    if patch_checked:
+        parts.append(f"wiring diffs clean ({','.join(patch_checked)})")
+    return " + ".join(parts)
+
+
 def _gate_7_cross_repo_live(sage_hub: Path) -> str:
     env = _base_env(sage_hub)
     integration_dir = REPO_ROOT / "domains" / "ad_performance_attribution" / "integration"
@@ -362,17 +416,8 @@ def _gate_7_cross_repo_live(sage_hub: Path) -> str:
     if proc_replay.returncode != 0:
         raise GateFailure(f"shadow_replay.py failed:\n{proc_replay.stdout}{proc_replay.stderr}")
 
-    # 2. Read-only git apply --check on both non-intrusive wiring patches
-    for repo_name, diff_name in (
-        ("AD-Growth", "ad_growth_wiring.diff"),
-        ("AD-Agent", "ad_agent_wiring.diff"),
-    ):
-        proc_patch = _run_cmd(
-            ["git", "-C", str(sage_hub / repo_name), "apply", "--check", str(integration_dir / diff_name)],
-            env=env,
-        )
-        if proc_patch.returncode != 0:
-            raise GateFailure(f"{diff_name} failed git apply --check:\n{proc_patch.stdout}{proc_patch.stderr}")
+    # 2. Cross-Repo Lockfile SHA-256 Parity Check (hot-wired branch) or read-only git apply --check (unwired baseline)
+    wiring_summary = _verify_cross_repo_wiring_or_lock_parity(sage_hub, env)
 
     # 3. Legacy template check_registry.py baseline regression (PASS + --mutate-fixture RED)
     legacy_script = REPO_ROOT / "docs" / "workflows" / "templates" / "check_registry.py"
@@ -391,7 +436,7 @@ def _gate_7_cross_repo_live(sage_hub: Path) -> str:
             f"{combined_mut}"
         )
 
-    return "shadow_replay PASS (3/3 cases) + 2 wiring diffs clean + legacy check_registry PASS/RED"
+    return f"shadow_replay PASS (3/3 cases) + {wiring_summary} + legacy check_registry PASS/RED"
 
 
 def _resolve_sage_hub(arg_sage_hub: str | None, require_sage_hub: bool) -> Path | None:

@@ -150,18 +150,29 @@ class TestMvpAdPerformanceDomain(unittest.TestCase):
         self.assertEqual(cc["gated_verdict"], "VIOLATION")
         self.assertEqual(cc["error_code"], "VIOLATION_UNKNOWN_SKU_OR_UNSIGNED_TCPL")
 
-        # 3. Both non-intrusive wiring patches pass `git apply --check` cleanly (100% read-only)
-        for repo_dir, diff_name in (
-            (ad_growth, "ad_growth_wiring.diff"),
-            (ad_agent, "ad_agent_wiring.diff"),
+        # 3. Dual-mode verification: verify embedded tri-repo lockfile SHA-256 parity when hot-wired,
+        #    or read-only `git apply --check` when sibling repo is on unwired baseline.
+        dist_lock_bytes = (DIST_DIR / "ontology.lock.json").read_bytes()
+        dist_contracts_bytes = (DIST_DIR / "contracts.py").read_bytes()
+        canonical_sha = json.loads(dist_lock_bytes.decode("utf-8"))["bundle_sha256"]
+        for repo_dir, embedded_rel, diff_name in (
+            (ad_growth, Path("ad_growth/ontokit_ad_attribution"), "ad_growth_wiring.diff"),
+            (ad_agent, Path("src/ontokit_ad_attribution"), "ad_agent_wiring.diff"),
         ):
-            proc = subprocess.run(
-                ["git", "-C", str(repo_dir), "apply", "--check", str(INTEGRATION_DIR / diff_name)],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(proc.returncode, 0, f"{diff_name} failed git apply --check: {proc.stderr}")
+            emb_lock = repo_dir / embedded_rel / "ontology.lock.json"
+            emb_contracts = repo_dir / embedded_rel / "contracts.py"
+            if emb_lock.is_file():
+                self.assertEqual(emb_lock.read_bytes(), dist_lock_bytes)
+                self.assertEqual(json.loads(emb_lock.read_text(encoding="utf-8"))["bundle_sha256"], canonical_sha)
+                self.assertEqual(emb_contracts.read_bytes(), dist_contracts_bytes)
+            else:
+                proc = subprocess.run(
+                    ["git", "-C", str(repo_dir), "apply", "--check", str(INTEGRATION_DIR / diff_name)],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 0, f"{diff_name} failed git apply --check: {proc.stderr}")
 
 
 if __name__ == "__main__":

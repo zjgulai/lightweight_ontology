@@ -4,7 +4,7 @@
 - **Schema Version**: `ontokit.domain/v1` · **Lock Version**: `ontokit.lock/v1`
 - **Qualifier Profile**: `ad_performance_attribution` · **As-Of**: `2026-12-19`
 - **Owners**: ad-growth-platform-owner, ad-agent-kb-owner, dtc-finance-owner
-- **Bundle SHA-256**: `20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f`
+- **Bundle SHA-256**: `09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2`
 - **Epistemic Summary**: fact=2, supplied_policy=12, enforced=15, shadow_audit=24, hold_pending_signoff=2, draft=0
 
 ## 1. Entities & Crosswalks
@@ -101,11 +101,11 @@
 
 | ID | Repo | Glob | Pattern Kind | Pattern | Max Allowed | Debt Status |
 |---|---|---|---|---|---|---|
-| `bypass_ad_agent_kb_bot_unfiltered_rglob` | `AD-Agent` | `src/kb_bot/kb.py` | `regex` | `cards_dir\.rglob\("\*\.md"\)` | 1 | `tracked_debt` |
+| `bypass_ad_agent_kb_bot_unfiltered_rglob` | `AD-Agent` | `src/kb_bot/kb.py` | `regex` | `cards_dir\.(?:rglob\("\*\.md"\)|glob\("\*\*/\*\.md"\))(?!.*visible_in)` | 0 | `clean` |
 | `bypass_ad_growth_daily_budget_1500` | `AD-Growth` | `**/*.py` | `ast_literal` | `1500.0` | 19 | `tracked_debt` |
-| `bypass_ad_growth_unknown_sku_fallback` | `AD-Growth` | `ad_growth/*.py` | `regex` | `(_slug_token\(sku_code,\s*"M[59]"|if\s+hits\s+else\s*"M[59]"|compliance_sku_code\s+or\s*"M[59]")` | 3 | `tracked_debt` |
+| `bypass_ad_growth_unknown_sku_fallback` | `AD-Growth` | `ad_growth/*.py` | `regex` | `(_slug_token\(sku_code,\s*"M[59]"|if\s+hits\s+else\s*"M[59]"|compliance_sku_code\s+or\s*"M[59]")` | 0 | `clean` |
 | `bypass_meta_preflight_step1_real_tcpl` | `AD-Growth` | `ad_growth/meta_preflight.py` | `regex` | `calibrate_tcpl_three_step\([^\n]*\)\["steps"\]\["step1_real_tcpl"\]` | 1 | `tracked_debt` |
-| `bypass_trigger_hub_hardcoded_roas_4` | `AD-Growth` | `ad_growth/trigger_hub.py` | `regex` | `platform_roas\s*>=\s*4\.0` | 1 | `tracked_debt` |
+| `bypass_trigger_hub_hardcoded_roas_4` | `AD-Growth` | `ad_growth/trigger_hub.py` | `regex` | `platform_roas\s*>=\s*4\.0` | 0 | `clean` |
 
 ## 6. TODO-confirm & Pending Blockers
 

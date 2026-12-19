@@ -12,7 +12,7 @@ from typing import Any
 
 DOMAIN_ID = 'ad_performance_attribution'
 LOCK_VERSION = 'ontokit.lock/v1'
-EXPECTED_BUNDLE_SHA256 = '20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f'
+EXPECTED_BUNDLE_SHA256 = '09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2'
 DEFAULT_LOCK_PATH = Path(__file__).resolve().with_name("ontology.lock.json")
 VALID_GATE_VERDICTS = frozenset({"ALLOWED", "FILTERED", "VIOLATION"})
 

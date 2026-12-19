@@ -1,6 +1,6 @@
 {
   "ontology://ad_performance_attribution/action-gates": {
-    "bundle_sha256": "20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f",
+    "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
     "domain_id": "ad_performance_attribution",
     "items": [
       {
@@ -10,7 +10,7 @@
             "locator_expr": "synthesize_cross_domain_trigger_hub",
             "locator_kind": "ast_func",
             "path": "ad_growth/trigger_hub.py",
-            "pinned_line": 27,
+            "pinned_line": 26,
             "repo": "AD-Growth"
           }
         ],
@@ -54,7 +54,7 @@
             "locator_expr": "build_and_validate_meta_preflight",
             "locator_kind": "ast_func",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 148,
+            "pinned_line": 151,
             "repo": "AD-Growth"
           },
           {
@@ -163,7 +163,7 @@
             "locator_expr": "_load_card_sections",
             "locator_kind": "ast_func",
             "path": "src/kb_bot/kb.py",
-            "pinned_line": 101,
+            "pinned_line": 142,
             "repo": "AD-Agent"
           },
           {
@@ -209,7 +209,7 @@
     "uri": "ontology://ad_performance_attribution/action-gates"
   },
   "ontology://ad_performance_attribution/calibers": {
-    "bundle_sha256": "20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f",
+    "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
     "domain_id": "ad_performance_attribution",
     "excluded_hold_ids": [
       "sgcs_offsite_roas_unverified"
@@ -887,7 +887,7 @@
             "locator_expr": "build_and_validate_meta_preflight",
             "locator_kind": "ast_func",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 148,
+            "pinned_line": 151,
             "repo": "AD-Growth"
           }
         ],
@@ -1062,7 +1062,7 @@
     "uri": "ontology://ad_performance_attribution/calibers"
   },
   "ontology://ad_performance_attribution/crosswalks": {
-    "bundle_sha256": "20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f",
+    "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
     "crosswalks": [
       {
         "bindings": [
@@ -1128,7 +1128,7 @@
             "locator_expr": "POOL_TAGS",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 29,
+            "pinned_line": 32,
             "repo": "AD-Growth"
           }
         ],
@@ -1148,7 +1148,7 @@
             "locator_expr": "BUDGET_TYPES",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 32,
+            "pinned_line": 35,
             "repo": "AD-Growth"
           }
         ],
@@ -1168,7 +1168,7 @@
             "locator_expr": "ATTR_WINDOWS",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 35,
+            "pinned_line": 38,
             "repo": "AD-Growth"
           }
         ],
@@ -1513,7 +1513,7 @@
             "locator_expr": "ad:KnowledgeAsset",
             "locator_kind": "regex_anchor",
             "path": "ad_growth/kb_bridge.py",
-            "pinned_line": 446,
+            "pinned_line": 442,
             "repo": "AD-Growth"
           }
         ],
@@ -1594,7 +1594,7 @@
             "locator_expr": "CAMPAIGN_RE",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 19,
+            "pinned_line": 22,
             "repo": "AD-Growth"
           }
         ],
@@ -1614,7 +1614,7 @@
             "locator_expr": "ADSET_RE",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 22,
+            "pinned_line": 25,
             "repo": "AD-Growth"
           }
         ],
@@ -1633,7 +1633,7 @@
             "locator_expr": "AD_RE",
             "locator_kind": "ast_assign",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 23,
+            "pinned_line": 26,
             "repo": "AD-Growth"
           }
         ],
@@ -1709,7 +1709,7 @@
     "uri": "ontology://ad_performance_attribution/crosswalks"
   },
   "ontology://ad_performance_attribution/policies": {
-    "bundle_sha256": "20bb69bf6f6a0b59e68f29b687d5a16fa34e67d61605fb56d6fa33f5fcade23f",
+    "bundle_sha256": "09456b3444367e03f28338f25f59338f188967df99e74dfc3f63a421a7b5cef2",
     "domain_id": "ad_performance_attribution",
     "excluded_hold_ids": [
       "policy_tcpl_c24_formula_signoff"
@@ -1741,7 +1741,7 @@
             "locator_expr": "synthesize_cross_domain_trigger_hub",
             "locator_kind": "ast_func",
             "path": "ad_growth/trigger_hub.py",
-            "pinned_line": 27,
+            "pinned_line": 26,
             "repo": "AD-Growth"
           }
         ],
@@ -2145,7 +2145,7 @@
             "locator_expr": "_load_card_sections",
             "locator_kind": "ast_func",
             "path": "src/kb_bot/kb.py",
-            "pinned_line": 101,
+            "pinned_line": 142,
             "repo": "AD-Agent"
           }
         ],
@@ -2210,7 +2210,7 @@
             "locator_expr": "build_and_validate_meta_preflight",
             "locator_kind": "ast_func",
             "path": "ad_growth/meta_preflight.py",
-            "pinned_line": 148,
+            "pinned_line": 151,
             "repo": "AD-Growth"
           },
           {

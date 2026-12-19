@@ -7,17 +7,17 @@
 - **Shared Core Entities**: `1` · **Primary-Key Mismatches**: `0`
 - **Epistemic Split (Policies)**: `fact=11` vs `supplied_policy=24`
 - **Governance Maturity (Calibers + Policies)**: `enforced=41`, `shadow_audit=32`, `hold_pending_signoff=5` · **Active `TODO-confirm`/Pending Blockers**: `47`
-- **Hardcoded Bypass Debt Watermark**: `42 / 42`
+- **Hardcoded Bypass Debt Watermark**: `37 / 37`
 
 ## 1. 全域业务语义域治理成熟度总表 (Domain Governance Maturity Matrix)
 
 | Domain ID | Qualifier Profile | Check | Entities / Crosswalks | Calibers / Policies / Gates | Epistemic (`fact` / `supplied`) | Governance (`enforced` / `shadow` / `hold`) | `TODO` Blockers | Bypass Debt (`actual/max`) | Bundle SHA-256 |
 |---|---|---|---|---|---|---|---|---|---|
-| `ad_performance_attribution` | `ad_performance_attribution` | `PASS` | 7 / 25 | 27 / 14 / 4 | 2 / 12 | 15 / 24 / 2 | 38 | `25/25` | `20bb69bf6f6a…` |
+| `ad_performance_attribution` | `ad_performance_attribution` | `PASS` | 7 / 25 | 27 / 14 / 4 | 2 / 12 | 15 / 24 / 2 | 38 | `20/20` | `09456b344436…` |
 | `affiliate_brand_guard` | `affiliate_brand_guard` | `PASS` | 5 / 8 | 5 / 7 / 3 | 3 / 4 | 8 / 3 / 1 | 2 | `5/5` | `83380fa29a66…` |
 | `compliance_sku_qualification` | `compliance_sku_qualification` | `PASS` | 5 / 6 | 5 / 7 / 3 | 4 / 3 | 8 / 3 / 1 | 3 | `3/3` | `42bd648affac…` |
 | `omnichannel_margin_inventory` | `omnichannel_margin_inventory` | `PASS` | 5 / 6 | 6 / 7 / 3 | 2 / 5 | 10 / 2 / 1 | 4 | `9/9` | `c5260c992c15…` |
-| **PORTFOLIO TOTAL (4 Domains)** | — | **`PASS`** | **22 / 45** | **43 / 35 / 13** | **11 / 24** | **41 / 32 / 5** | **47** | **`42 / 42`** | — |
+| **PORTFOLIO TOTAL (4 Domains)** | — | **`PASS`** | **22 / 45** | **43 / 35 / 13** | **11 / 24** | **41 / 32 / 5** | **47** | **`37 / 37`** | — |
 
 ## 2. 共享核心实体与主键联邦对齐映射表 (Entity Federation & Primary-Key Alignment)
 
@@ -47,10 +47,10 @@
 
 | MCP Resource URI | Owner Domain | Exported Items | Excluded Hold Items | Bundle SHA-256 Prefix | Namespace Status |
 |---|---|---|---|---|---|
-| `ontology://ad_performance_attribution/action-gates` | `ad_performance_attribution` | 4 | 0 | `20bb69bf6f6a…` | `ZERO_CONFLICT` |
-| `ontology://ad_performance_attribution/calibers` | `ad_performance_attribution` | 26 | 1 | `20bb69bf6f6a…` | `ZERO_CONFLICT` |
-| `ontology://ad_performance_attribution/crosswalks` | `ad_performance_attribution` | 25 | 0 | `20bb69bf6f6a…` | `ZERO_CONFLICT` |
-| `ontology://ad_performance_attribution/policies` | `ad_performance_attribution` | 13 | 1 | `20bb69bf6f6a…` | `ZERO_CONFLICT` |
+| `ontology://ad_performance_attribution/action-gates` | `ad_performance_attribution` | 4 | 0 | `09456b344436…` | `ZERO_CONFLICT` |
+| `ontology://ad_performance_attribution/calibers` | `ad_performance_attribution` | 26 | 1 | `09456b344436…` | `ZERO_CONFLICT` |
+| `ontology://ad_performance_attribution/crosswalks` | `ad_performance_attribution` | 25 | 0 | `09456b344436…` | `ZERO_CONFLICT` |
+| `ontology://ad_performance_attribution/policies` | `ad_performance_attribution` | 13 | 1 | `09456b344436…` | `ZERO_CONFLICT` |
 | `ontology://affiliate_brand_guard/action-gates` | `affiliate_brand_guard` | 3 | 0 | `83380fa29a66…` | `ZERO_CONFLICT` |
 | `ontology://affiliate_brand_guard/calibers` | `affiliate_brand_guard` | 5 | 0 | `83380fa29a66…` | `ZERO_CONFLICT` |
 | `ontology://affiliate_brand_guard/crosswalks` | `affiliate_brand_guard` | 8 | 0 | `83380fa29a66…` | `ZERO_CONFLICT` |
@@ -69,10 +69,10 @@
 | Domain ID | Bypass ID | Target Repo & Glob | Pattern (`kind`) | Actual / Max Allowed | Debt Status |
 |---|---|---|---|---|---|
 | `ad_performance_attribution` | `bypass_ad_growth_daily_budget_1500` | `AD-Growth:**/*.py` | `1500.0` (`ast_literal`) | `19 / 19` | `tracked_debt` |
-| `ad_performance_attribution` | `bypass_trigger_hub_hardcoded_roas_4` | `AD-Growth:ad_growth/trigger_hub.py` | `platform_roas\s*>=\s*4\.0` (`regex`) | `1 / 1` | `tracked_debt` |
+| `ad_performance_attribution` | `bypass_trigger_hub_hardcoded_roas_4` | `AD-Growth:ad_growth/trigger_hub.py` | `platform_roas\s*>=\s*4\.0` (`regex`) | `0 / 0` | `clean` |
 | `ad_performance_attribution` | `bypass_meta_preflight_step1_real_tcpl` | `AD-Growth:ad_growth/meta_preflight.py` | `calibrate_tcpl_three_step\([^\n]*\)\["steps"\]\["step1_real_tcpl"\]` (`regex`) | `1 / 1` | `tracked_debt` |
-| `ad_performance_attribution` | `bypass_ad_growth_unknown_sku_fallback` | `AD-Growth:ad_growth/*.py` | `(_slug_token\(sku_code,\s*"M[59]"|if\s+hits\s+else\s*"M[59]"|compliance_sku_code\s+or\s*"M[59]")` (`regex`) | `3 / 3` | `tracked_debt` |
-| `ad_performance_attribution` | `bypass_ad_agent_kb_bot_unfiltered_rglob` | `AD-Agent:src/kb_bot/kb.py` | `cards_dir\.rglob\("\*\.md"\)` (`regex`) | `1 / 1` | `tracked_debt` |
+| `ad_performance_attribution` | `bypass_ad_growth_unknown_sku_fallback` | `AD-Growth:ad_growth/*.py` | `(_slug_token\(sku_code,\s*"M[59]"|if\s+hits\s+else\s*"M[59]"|compliance_sku_code\s+or\s*"M[59]")` (`regex`) | `0 / 0` | `clean` |
+| `ad_performance_attribution` | `bypass_ad_agent_kb_bot_unfiltered_rglob` | `AD-Agent:src/kb_bot/kb.py` | `cards_dir\.(?:rglob\("\*\.md"\)|glob\("\*\*/\*\.md"\))(?!.*visible_in)` (`regex`) | `0 / 0` | `clean` |
 | `affiliate_brand_guard` | `bypass_inline_official_whitelist_domains` | `AD-Growth:ad_growth/*.py` | `^OFFICIAL_WHITELIST_DOMAINS\s*(?::[^=]+)?=\s*\{` (`regex`) | `1 / 1` | `tracked_debt` |
 | `affiliate_brand_guard` | `bypass_hardcoded_aeroflow_partner_domain` | `AD-Growth:**/*.py` | `"aeroflowbreastpumps.com"` (`ast_literal`) | `1 / 1` | `tracked_debt` |
 | `affiliate_brand_guard` | `bypass_ssrf_cloud_metadata_ip_literals` | `AD-Growth:**/*.py` | `"169.254.0.23"` (`ast_literal`) | `3 / 3` | `tracked_debt` |
